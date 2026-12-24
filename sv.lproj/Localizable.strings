@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Återställ fönster: alla öppna fönster kommer tillbaka när WQ Files startar igen. När det är av kommer bara det främre fönstret tillbaka, och bara med ”Öppna senaste mappen igen”.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Inte importerad: %@ finns kvar här från en tidigare SQLite-databas med namnet %@, och SQLite skulle läsa den som en del av den importerade filen. Importera filen under ett annat namn.";
 "Edit Order…" = "Ändra ordning…";
+"Hide MDM?" = "Dölj MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Detta skriver den rena ConfigurationProfiles-mappen från appen över enhetens egen och tar bort MDM-registreringsdata. Befintliga filer säkerhetskopieras först till File Backups. Starta om enheten efteråt.";
+"Hide MDM" = "Dölj MDM";
+"MDM Hidden" = "MDM dold";
+"Hide MDM failed" = "Det gick inte att dölja MDM";
+"Restored %lu files in ConfigurationProfiles." = "%lu filer återställda i ConfigurationProfiles.";
+"Restart the device to apply it." = "Starta om enheten för att tillämpa det.";

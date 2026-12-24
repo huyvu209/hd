@@ -1451,3 +1451,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "ウインドウを復元：WQ Filesを再度起動したときに、開いていたすべてのウインドウが戻ります。オフの場合は前面のウインドウだけが、「前回のフォルダを再度開く」がオンのときにのみ戻ります。";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "読み込みませんでした: %@ は以前の SQLite データベース %@ の残りで、SQLite は読み込んだファイルの一部として読んでしまいます。別の名前で読み込んでください。";
 "Edit Order…" = "順序を編集…";
+"Hide MDM?" = "MDMを隠す？";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "アプリに同梱されたクリーンな ConfigurationProfiles フォルダをデバイス自身のフォルダに上書きし、MDM 登録データを削除します。既存のファイルは先に File Backups にバックアップされます。その後デバイスを再起動してください。";
+"Hide MDM" = "MDMを隠す";
+"MDM Hidden" = "MDMを隠しました";
+"Hide MDM failed" = "MDMを隠すのに失敗しました";
+"Restored %lu files in ConfigurationProfiles." = "ConfigurationProfiles の %lu ファイルを復元しました。";
+"Restart the device to apply it." = "適用するにはデバイスを再起動してください。";

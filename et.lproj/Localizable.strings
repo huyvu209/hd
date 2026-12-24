@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Taasta aknad: kõik avatud aknad tulevad tagasi, kui WQ Files uuesti käivitub. Kui see on väljas, tuleb tagasi ainult eesmine aken ja ainult siis, kui „Ava viimane kaust uuesti“ on sees.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Ei imporditud: %@ on siia jäänud varasemast SQLite’i andmebaasist nimega %@ ja SQLite loeks seda imporditud faili osana. Impordi fail teise nimega.";
 "Edit Order…" = "Muuda järjekorda…";
+"Hide MDM?" = "Peida MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "See kirjutab rakenduses oleva puhta kausta ConfigurationProfiles seadme enda kausta peale ja eemaldab MDM-i registreerimisandmed. Olemasolevad failid varundatakse esmalt kausta File Backups. Seejärel taaskäivitage seade.";
+"Hide MDM" = "Peida MDM";
+"MDM Hidden" = "MDM peidetud";
+"Hide MDM failed" = "MDM-i peitmine ebaõnnestus";
+"Restored %lu files in ConfigurationProfiles." = "Taastati %lu faili kaustas ConfigurationProfiles.";
+"Restart the device to apply it." = "Rakendamiseks taaskäivitage seade.";

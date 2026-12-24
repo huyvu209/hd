@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "উইন্ডো পুনরুদ্ধার: WQ Files আবার চালু হলে সব খোলা উইন্ডো ফিরে আসে। বন্ধ থাকলে শুধু সামনের উইন্ডোটি ফিরে আসে, তাও কেবল \"সর্বশেষ ফোল্ডার আবার খুলুন\" চালু থাকলে।";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "ইমপোর্ট হয়নি: %@ এখানে %@ নামের আগের একটি SQLite ডেটাবেস থেকে রয়ে গেছে, এবং SQLite এটিকে ইমপোর্ট করা ফাইলের অংশ হিসেবে পড়বে। ফাইলটি অন্য নামে ইমপোর্ট করুন।";
 "Edit Order…" = "ক্রম সম্পাদনা…";
+"Hide MDM?" = "MDM লুকান?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "এটি ডিভাইসের নিজস্ব ফোল্ডারের উপরে অ্যাপে থাকা পরিষ্কার ConfigurationProfiles ফোল্ডার লেখে, MDM নিবন্ধন ডেটা মুছে দেয়। বিদ্যমান ফাইলগুলো আগে File Backups-এ ব্যাকআপ করা হয়। এরপর ডিভাইস রিস্টার্ট করুন।";
+"Hide MDM" = "MDM লুকান";
+"MDM Hidden" = "MDM লুকানো হয়েছে";
+"Hide MDM failed" = "MDM লুকানো ব্যর্থ হয়েছে";
+"Restored %lu files in ConfigurationProfiles." = "ConfigurationProfiles-এ %luটি ফাইল পুনরুদ্ধার করা হয়েছে।";
+"Restart the device to apply it." = "প্রয়োগ করতে ডিভাইস রিস্টার্ট করুন।";

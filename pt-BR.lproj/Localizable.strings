@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Restaurar janelas: todas as janelas abertas voltam quando o WQ Files é aberto de novo. Quando desativado, só a janela da frente volta, e somente com “Reabrir a última pasta”.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Não importado: %@ ficou aqui de um banco de dados SQLite anterior chamado %@, e o SQLite o leria como parte do arquivo importado. Importe o arquivo com outro nome.";
 "Edit Order…" = "Editar ordem…";
+"Hide MDM?" = "Ocultar MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Isso grava a pasta ConfigurationProfiles limpa incluída no app sobre a do dispositivo, removendo os dados de inscrição do MDM. Os arquivos existentes são copiados primeiro para o File Backups. Depois, reinicie o dispositivo.";
+"Hide MDM" = "Ocultar MDM";
+"MDM Hidden" = "MDM ocultado";
+"Hide MDM failed" = "Falha ao ocultar o MDM";
+"Restored %lu files in ConfigurationProfiles." = "%lu arquivos restaurados em ConfigurationProfiles.";
+"Restart the device to apply it." = "Reinicie o dispositivo para aplicar.";

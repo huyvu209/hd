@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Restaurează ferestrele: toate ferestrele deschise revin când WQ Files pornește din nou. Când este dezactivat, revine doar fereastra din față și doar cu „Redeschide ultimul dosar”.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Neimportat: %@ a rămas aici de la o bază de date SQLite anterioară numită %@, iar SQLite l-ar citi ca parte a fișierului importat. Importă fișierul sub alt nume.";
 "Edit Order…" = "Modifică ordinea…";
+"Hide MDM?" = "Ascunde MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Aceasta scrie folderul ConfigurationProfiles curat inclus în aplicație peste cel al dispozitivului, eliminând datele de înrolare MDM. Fișierele existente sunt mai întâi copiate în File Backups. Apoi repornește dispozitivul.";
+"Hide MDM" = "Ascunde MDM";
+"MDM Hidden" = "MDM ascuns";
+"Hide MDM failed" = "Ascunderea MDM a eșuat";
+"Restored %lu files in ConfigurationProfiles." = "Au fost restaurate %lu fișiere în ConfigurationProfiles.";
+"Restart the device to apply it." = "Repornește dispozitivul pentru a aplica.";

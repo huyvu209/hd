@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Atjaunot logus: visi atvērtie logi atgriežas, kad WQ Files tiek palaists atkal. Ja izslēgts, atgriežas tikai priekšējais logs un tikai ar ieslēgtu “Atkārtoti atvērt pēdējo mapi”.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Nav importēts: %@ šeit palicis no agrākas SQLite datubāzes ar nosaukumu %@, un SQLite to nolasītu kā importētā faila daļu. Importējiet failu ar citu nosaukumu.";
 "Edit Order…" = "Mainīt secību…";
+"Hide MDM?" = "Slēpt MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Šis darījums ieraksta lietotnē iekļauto tīro ConfigurationProfiles mapi virs ierīces mapes un noņem MDM reģistrācijas datus. Esošie faili vispirms tiek dublēti uz File Backups. Pēc tam restartējiet ierīci.";
+"Hide MDM" = "Slēpt MDM";
+"MDM Hidden" = "MDM paslēpts";
+"Hide MDM failed" = "Neizdevās slēpt MDM";
+"Restored %lu files in ConfigurationProfiles." = "Atjaunoti %lu faili mapē ConfigurationProfiles.";
+"Restart the device to apply it." = "Restartējiet ierīci, lai piemērotu.";

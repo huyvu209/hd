@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Ablakok visszaállítása: minden nyitott ablak visszatér, amikor a WQ Files újra elindul. Kikapcsolva csak az elöl lévő ablak tér vissza, és csak az „Utolsó mappa újbóli megnyitása” bekapcsolásával.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Nincs importálva: %@ egy korábbi, %@ nevű SQLite-adatbázisból maradt itt, és az SQLite az importált fájl részeként olvasná. Importáld a fájlt más néven.";
 "Edit Order…" = "Sorrend szerkesztése…";
+"Hide MDM?" = "MDM elrejtése?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Ez az alkalmazásban lévő tiszta ConfigurationProfiles mappát írja a készülék sajátja fölé, eltávolítva az MDM-regisztrációs adatokat. A meglévő fájlok előbb a File Backups mappába kerülnek. Utána indítsa újra a készüléket.";
+"Hide MDM" = "MDM elrejtése";
+"MDM Hidden" = "MDM elrejtve";
+"Hide MDM failed" = "Az MDM elrejtése sikertelen";
+"Restored %lu files in ConfigurationProfiles." = "%lu fájl visszaállítva a ConfigurationProfiles mappában.";
+"Restart the device to apply it." = "Az alkalmazáshoz indítsa újra a készüléket.";

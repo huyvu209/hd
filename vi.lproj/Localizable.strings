@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Khôi phục cửa sổ: tất cả cửa sổ đang mở sẽ trở lại khi WQ Files khởi động lại. Khi tắt, chỉ cửa sổ phía trước trở lại, và chỉ khi bật Mở lại Thư mục Cuối cùng.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Chưa nhập: %@ còn sót lại ở đây từ một cơ sở dữ liệu SQLite trước đó tên %@, và SQLite sẽ đọc nó như một phần của tệp được nhập. Hãy nhập tệp với tên khác.";
 "Edit Order…" = "Sửa thứ tự…";
+"Hide MDM?" = "Ẩn MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Thao tác này ghi thư mục ConfigurationProfiles sạch đi kèm ứng dụng đè lên thư mục của thiết bị, xóa dữ liệu đăng ký MDM. Các tệp hiện có được sao lưu vào File Backups trước. Khởi động lại thiết bị sau đó.";
+"Hide MDM" = "Ẩn MDM";
+"MDM Hidden" = "Đã ẩn MDM";
+"Hide MDM failed" = "Ẩn MDM thất bại";
+"Restored %lu files in ConfigurationProfiles." = "Đã khôi phục %lu tệp trong ConfigurationProfiles.";
+"Restart the device to apply it." = "Khởi động lại thiết bị để áp dụng.";

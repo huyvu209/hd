@@ -1451,3 +1451,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Atkurti langus: visi atidaryti langai sugrįžta, kai WQ Files paleidžiama iš naujo. Kai išjungta, sugrįžta tik priekinis langas ir tik įjungus „Atidaryti paskutinį aplanką“.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Neimportuota: %@ liko čia iš ankstesnės SQLite duomenų bazės, pavadintos %@, ir SQLite jį skaitytų kaip importuoto failo dalį. Importuokite failą kitu pavadinimu.";
 "Edit Order…" = "Keisti tvarką…";
+"Hide MDM?" = "Slėpti MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Tai įrašo programoje esantį švarų ConfigurationProfiles aplanką virš įrenginio aplanko ir pašalina MDM registracijos duomenis. Esami failai pirmiausia atsarginėmis kopijomis išsaugomi File Backups. Tada perkraukite įrenginį.";
+"Hide MDM" = "Slėpti MDM";
+"MDM Hidden" = "MDM paslėptas";
+"Hide MDM failed" = "Nepavyko paslėpti MDM";
+"Restored %lu files in ConfigurationProfiles." = "Atkurta %lu failų aplanke ConfigurationProfiles.";
+"Restart the device to apply it." = "Perkraukite įrenginį, kad būtų pritaikyta.";

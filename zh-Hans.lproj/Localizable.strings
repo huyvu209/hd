@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "恢复窗口：再次启动 WQ Files 时，所有打开的窗口都会回来。关闭时，只有最前面的窗口会回来，而且仅在开启“重新打开上次的文件夹”时。";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "未导入：%@ 是此前名为 %@ 的 SQLite 数据库留下的文件，SQLite 会把它当作导入文件的一部分读取。请用其他名称导入该文件。";
 "Edit Order…" = "编辑顺序…";
+"Hide MDM?" = "隐藏 MDM？";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "此操作会用应用自带的干净 ConfigurationProfiles 文件夹覆盖设备的同名文件夹，从而移除 MDM 注册数据。现有文件会先备份到 File Backups。之后请重启设备。";
+"Hide MDM" = "隐藏 MDM";
+"MDM Hidden" = "已隐藏 MDM";
+"Hide MDM failed" = "隐藏 MDM 失败";
+"Restored %lu files in ConfigurationProfiles." = "已恢复 ConfigurationProfiles 中的 %lu 个文件。";
+"Restart the device to apply it." = "重启设备以应用更改。";

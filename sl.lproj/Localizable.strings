@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Obnovi okna: vsa odprta okna se vrnejo, ko se WQ Files znova zažene. Ko je izklopljeno, se vrne samo sprednje okno, in to samo z vklopljenim »Znova odpri zadnjo mapo«.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Ni uvoženo: %@ je tu ostal od prejšnje zbirke podatkov SQLite z imenom %@, in SQLite bi ga bral kot del uvožene datoteke. Uvozite datoteko pod drugim imenom.";
 "Edit Order…" = "Uredi vrstni red…";
+"Hide MDM?" = "Skrij MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "To prepiše čisto mapo ConfigurationProfiles iz aplikacije čez mapo na napravi in odstrani podatke registracije MDM. Obstoječe datoteke se najprej varnostno kopirajo v File Backups. Nato ponovno zaženite napravo.";
+"Hide MDM" = "Skrij MDM";
+"MDM Hidden" = "MDM skrit";
+"Hide MDM failed" = "Skrivanje MDM ni uspelo";
+"Restored %lu files in ConfigurationProfiles." = "Obnovljenih %lu datotek v ConfigurationProfiles.";
+"Restart the device to apply it." = "Za uporabo znova zaženite napravo.";

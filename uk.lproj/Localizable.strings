@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Відновлювати вікна: усі відкриті вікна повертаються під час наступного запуску WQ Files. Якщо вимкнено, повертається лише переднє вікно, і лише з увімкненим «Повторно відкрити останню папку».";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Не імпортовано: %@ залишився тут від попередньої бази SQLite з назвою %@, і SQLite прочитав би його як частину імпортованого файлу. Імпортуйте файл під іншою назвою.";
 "Edit Order…" = "Змінити порядок…";
+"Hide MDM?" = "Приховати MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Це записує чисту теку ConfigurationProfiles із застосунку поверх теки пристрою, видаляючи дані реєстрації MDM. Наявні файли спершу зберігаються в File Backups. Потім перезавантажте пристрій.";
+"Hide MDM" = "Приховати MDM";
+"MDM Hidden" = "MDM приховано";
+"Hide MDM failed" = "Не вдалося приховати MDM";
+"Restored %lu files in ConfigurationProfiles." = "Відновлено %lu файлів у ConfigurationProfiles.";
+"Restart the device to apply it." = "Перезавантажте пристрій, щоб застосувати.";

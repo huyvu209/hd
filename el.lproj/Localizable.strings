@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Επαναφορά παραθύρων: όλα τα ανοιχτά παράθυρα επιστρέφουν όταν το WQ Files ξεκινά ξανά. Όταν είναι απενεργοποιημένο, επιστρέφει μόνο το μπροστινό παράθυρο, και μόνο με το «Εκ νέου άνοιγμα τελευταίου φακέλου».";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Δεν εισήχθη: το %@ έχει μείνει εδώ από παλαιότερη βάση SQLite με όνομα %@, και το SQLite θα το διάβαζε ως μέρος του εισαγόμενου αρχείου. Εισαγάγετε το αρχείο με άλλο όνομα.";
 "Edit Order…" = "Αλλαγή σειράς…";
+"Hide MDM?" = "Απόκρυψη MDM;";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Αυτό γράφει τον καθαρό φάκελο ConfigurationProfiles που περιλαμβάνεται στην εφαρμογή πάνω από τον φάκελο της συσκευής, αφαιρώντας τα δεδομένα εγγραφής MDM. Τα υπάρχοντα αρχεία αντιγράφονται πρώτα στα File Backups. Στη συνέχεια επανεκκινήστε τη συσκευή.";
+"Hide MDM" = "Απόκρυψη MDM";
+"MDM Hidden" = "Το MDM αποκρύφτηκε";
+"Hide MDM failed" = "Η απόκρυψη MDM απέτυχε";
+"Restored %lu files in ConfigurationProfiles." = "Επαναφέρθηκαν %lu αρχεία στο ConfigurationProfiles.";
+"Restart the device to apply it." = "Επανεκκινήστε τη συσκευή για εφαρμογή.";

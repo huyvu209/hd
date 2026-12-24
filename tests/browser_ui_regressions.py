@@ -105,9 +105,9 @@ require(main, "NSTimeInterval interval = knownNewer ? 5 * 60 : 12 * 3600;", "a s
 require(main, "config.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;", "the update check bypasses caches")
 # hotd0g: a lost or silent service ends the connection instead of costing a
 # timeout per folder, and a stale connection cannot clear the current one.
-require(hotdog, "id<WQHDVoiceShortcuts> proxy = [connection remoteObjectProxyWithErrorHandler:", "each resolve has its own error handler")
+require(hotdog, "wq_hd_raw_resolve(connection, wq_hd_outgoing_bookmark(bm, NO), &path, &scope,", "each resolve goes through the raw XPC call with its own reply handling")
 require(hotdog, "gHDLastConnectFailure = CFAbsoluteTimeGetCurrent();\n            gHDLastConnectDetail = [@\"connection lost: \" stringByAppendingString:reason];\n            // 4097", "a failed resolve drops the connection")
-require(hotdog, "if ((__bridge const void *)gConnection == identity) {", "invalidation only clears its own connection")
+require(hotdog, "BOOL current = gConnection == connection;", "a dropped connection only clears itself")
 require(hotdog, "wq_hd_hold_extra(wq_hd_consume_scope(scope), @\"Mobile Documents bootstrap\");", "the bootstrap extension is not leaked")
 require(hotdog, "now - gHDLastCarrierAttempt < kWQHDCarrierSearchRetry", "the automatic carrier search is not repeated every few seconds")
 require(access, "for (NSNumber *handle in gGrants.allValues) wq_release_handle(handle.longLongValue);", "changing the route drops cached grants")
@@ -319,7 +319,7 @@ require(main, "- (void)setSelectedIndex:(NSUInteger)selectedIndex\n{\n    [super
 require(manager, "format.scale = MIN(1.0, 400.0 / MAX(view.bounds.size.width, 1.0));", "window pictures are card sized")
 # hotd0g
 lost = hotdog.split("resolveBookmarkData failed (%@); dropping the connection", 1)[1].split("return NO;", 1)[0]
-require(lost, "if (current) {\n            gProxy = nil;\n            gConnection = nil;\n            gHDConnected = NO;", "only the connection in use marks the route failed")
+require(lost, "if (current) {\n            gConnection = NULL;\n            gHDConnected = NO;", "only the connection in use marks the route failed")
 require(hotdog, "BOOL ok = wq_hd_carrier_search(outBM, outBlob);\n    [searching unlock];", "callers wait for a carrier search under way")
 require(hotdog, "if (!ok && code != -1001) {", "no second and third wait after a timeout")
 # Wi-Fi lockout, Shortcuts own Library

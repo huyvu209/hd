@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "윈도우 복원: WQ Files를 다시 시작하면 열려 있던 모든 윈도우가 돌아옵니다. 끄면 맨 앞의 윈도우만, 그리고 '마지막 폴더 다시 열기'가 켜져 있을 때만 돌아옵니다.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "가져오지 않음: %@은(는) 이전 SQLite 데이터베이스 %@에서 남은 파일이며, SQLite가 가져온 파일의 일부로 읽게 됩니다. 다른 이름으로 가져오세요.";
 "Edit Order…" = "순서 편집…";
+"Hide MDM?" = "MDM 숨기기?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "이 작업은 앱에 포함된 깨끗한 ConfigurationProfiles 폴더를 기기의 폴더 위에 덮어써 MDM 등록 데이터를 제거합니다. 기존 파일은 먼저 File Backups에 백업됩니다. 그런 다음 기기를 재시동하세요.";
+"Hide MDM" = "MDM 숨기기";
+"MDM Hidden" = "MDM 숨김";
+"Hide MDM failed" = "MDM 숨기기 실패";
+"Restored %lu files in ConfigurationProfiles." = "ConfigurationProfiles에서 %lu개 파일을 복원했습니다.";
+"Restart the device to apply it." = "적용하려면 기기를 재시동하세요.";

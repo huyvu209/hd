@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Endurheimta glugga: allir opnir gluggar koma aftur þegar WQ Files ræsist aftur. Þegar slökkt er á þessu kemur aðeins fremsti glugginn aftur, og aðeins með „Opna síðustu möppu aftur“.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Ekki flutt inn: %@ er eftir hér frá eldri SQLite-gagnagrunni sem hét %@, og SQLite myndi lesa hana sem hluta af innfluttu skránni. Flyttu skrána inn undir öðru nafni.";
 "Edit Order…" = "Breyta röð…";
+"Hide MDM?" = "Fela MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Þetta skrifar hreinu ConfigurationProfiles möppuna úr forritinu yfir þá sem er á tækinu og fjarlægir MDM-skráningargögn. Fyrirliggjandi skrár eru fyrst afritaðar í File Backups. Endurræstu tækið eftir það.";
+"Hide MDM" = "Fela MDM";
+"MDM Hidden" = "MDM falið";
+"Hide MDM failed" = "Fela MDM mistókst";
+"Restored %lu files in ConfigurationProfiles." = "%lu skrár endurheimtar í ConfigurationProfiles.";
+"Restart the device to apply it." = "Endurræstu tækið til að beita þessu.";

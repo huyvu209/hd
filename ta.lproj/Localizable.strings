@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "சாளரங்களை மீட்டமை: WQ Files மீண்டும் தொடங்கும்போது திறந்திருந்த எல்லாச் சாளரங்களும் திரும்ப வரும். அணைத்திருந்தால் முன்னால் உள்ள சாளரம் மட்டும், அதுவும் \"கடைசிக் கோப்புறையை மீண்டும் திற\" இயக்கத்தில் இருந்தால் மட்டுமே வரும்.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "இறக்குமதி செய்யப்படவில்லை: %@ என்பது %@ என்ற பெயருடைய முந்தைய SQLite தரவுத்தளத்திலிருந்து இங்கே எஞ்சியுள்ளது, SQLite அதை இறக்குமதி செய்த கோப்பின் பகுதியாகப் படிக்கும். கோப்பை வேறு பெயரில் இறக்குமதி செய்யவும்.";
 "Edit Order…" = "வரிசையைத் திருத்து…";
+"Hide MDM?" = "MDM ஐ மறைக்கவா?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "இது ஆப்பில் உள்ள சுத்தமான ConfigurationProfiles கோப்புறையை சாதனத்தின் கோப்புறையின் மேல் எழுதி MDM பதிவுத் தரவை நீக்குகிறது. ஏற்கனவே உள்ள கோப்புகள் முதலில் File Backups இல் காப்புப் பிரதி எடுக்கப்படும். பிறகு சாதனத்தை மறுதொடக்கம் செய்யவும்.";
+"Hide MDM" = "MDM ஐ மறை";
+"MDM Hidden" = "MDM மறைக்கப்பட்டது";
+"Hide MDM failed" = "MDM ஐ மறைக்க முடியவில்லை";
+"Restored %lu files in ConfigurationProfiles." = "ConfigurationProfiles இல் %lu கோப்புகள் மீட்டெடுக்கப்பட்டன.";
+"Restart the device to apply it." = "பயன்படுத்த சாதனத்தை மறுதொடக்கம் செய்யவும்.";

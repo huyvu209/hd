@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Obnovit okna: všechna otevřená okna se vrátí při dalším spuštění WQ Files. Když je vypnuto, vrátí se jen okno vpředu, a to jen se zapnutým „Znovu otevřít poslední složku“.";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "Neimportováno: %@ tu zůstal z dřívější databáze SQLite s názvem %@ a SQLite by ho četl jako součást importovaného souboru. Importujte soubor pod jiným názvem.";
 "Edit Order…" = "Upravit pořadí…";
+"Hide MDM?" = "Skrýt MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Tím se přepíše složka ConfigurationProfiles čistou verzí z aplikace a odstraní se data registrace MDM. Stávající soubory se nejprve zálohují do File Backups. Poté zařízení restartujte.";
+"Hide MDM" = "Skrýt MDM";
+"MDM Hidden" = "MDM skryto";
+"Hide MDM failed" = "Skrytí MDM selhalo";
+"Restored %lu files in ConfigurationProfiles." = "Obnoveno %lu souborů v ConfigurationProfiles.";
+"Restart the device to apply it." = "Pro použití restartujte zařízení.";

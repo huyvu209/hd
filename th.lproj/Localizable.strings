@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "คืนค่าหน้าต่าง: หน้าต่างที่เปิดอยู่ทั้งหมดจะกลับมาเมื่อเปิด WQ Files อีกครั้ง เมื่อปิดไว้ จะกลับมาเฉพาะหน้าต่างด้านหน้า และเฉพาะเมื่อเปิด \"เปิดโฟลเดอร์ล่าสุดอีกครั้ง\" ไว้";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "ไม่ได้นำเข้า: %@ หลงเหลืออยู่ที่นี่จากฐานข้อมูล SQLite เดิมชื่อ %@ และ SQLite จะอ่านเป็นส่วนหนึ่งของไฟล์ที่นำเข้า นำเข้าไฟล์ด้วยชื่ออื่น";
 "Edit Order…" = "แก้ไขลำดับ…";
+"Hide MDM?" = "ซ่อน MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "การดำเนินการนี้จะเขียนโฟลเดอร์ ConfigurationProfiles ที่สะอาดจากแอปทับโฟลเดอร์ของอุปกรณ์ ลบข้อมูลการลงทะเบียน MDM ไฟล์ที่มีอยู่จะถูกสำรองไว้ใน File Backups ก่อน จากนั้นรีสตาร์ทอุปกรณ์";
+"Hide MDM" = "ซ่อน MDM";
+"MDM Hidden" = "ซ่อน MDM แล้ว";
+"Hide MDM failed" = "ซ่อน MDM ล้มเหลว";
+"Restored %lu files in ConfigurationProfiles." = "กู้คืน %lu ไฟล์ใน ConfigurationProfiles แล้ว";
+"Restart the device to apply it." = "รีสตาร์ทอุปกรณ์เพื่อนำไปใช้";

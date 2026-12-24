@@ -1455,3 +1455,10 @@
 "Restore Windows: all open windows come back when WQ Files starts again. When off, only the window in front does, and only with Reopen Last Folder." = "Restaura les finestres: totes les finestres obertes tornen quan WQ Files s'obre de nou. Si està desactivat, només torna la finestra del davant, i només amb «Torna a obrir l'última carpeta».";
 "Not imported: %@ is left here from an earlier SQLite database named %@, and SQLite would read it as part of the imported file. Import the file under another name." = "No importat: %@ ha quedat aquí d’una base de dades SQLite anterior anomenada %@, i SQLite el llegiria com a part del fitxer importat. Importa el fitxer amb un altre nom.";
 "Edit Order…" = "Canvia l’ordre…";
+"Hide MDM?" = "Amagar MDM?";
+"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards." = "Això escriu la carpeta ConfigurationProfiles neta inclosa a l'app sobre la del dispositiu, eliminant les dades d'inscripció MDM. Els fitxers existents es copien primer a File Backups. Després, reinicia el dispositiu.";
+"Hide MDM" = "Amagar MDM";
+"MDM Hidden" = "MDM amagat";
+"Hide MDM failed" = "No s'ha pogut amagar l'MDM";
+"Restored %lu files in ConfigurationProfiles." = "S'han restaurat %lu fitxers a ConfigurationProfiles.";
+"Restart the device to apply it." = "Reinicia el dispositiu per aplicar-ho.";
