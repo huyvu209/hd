@@ -2,10 +2,10 @@
 //  WQHideMDM.m
 //  WQ Files
 //
-//  See WQHideMDM.h. The heavy lifting (grants, in-place writes with backup,
-//  creating files and folders in other apps' areas) is WQAccess's, so this
-//  file only finds the bundled clean copy, unpacks it locally and copies its
-//  files one by one into the ConfigurationProfiles system group.
+//  See WQHideMDM.h. The heavy lifting (hotd0g grants, in-place writes with
+//  backup, creating files and folders in other apps' areas) is WQAccess's,
+//  so this file only finds the bundled clean copy, unpacks it locally and
+//  copies its files one by one into the ConfigurationProfiles system group.
 //
 
 #import "WQHideMDM.h"

@@ -199,7 +199,6 @@ static void testHotdogDirectEnumerationReplacesScan(void)
     NSArray<NSString *> *wanted = @[[appRoot stringByAppendingPathComponent:@"A"],
                                     [appRoot stringByAppendingPathComponent:@"B"]];
     __block NSString *asked = nil;
-    wq_test_set_worse_query_available(NO);
     wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
         asked = [base copy];
         return [base isEqualToString:appRoot] ? wanted : nil;
@@ -207,8 +206,8 @@ static void testHotdogDirectEnumerationReplacesScan(void)
     NSArray<NSString *> *got = wq_enumerate(appRoot, 0, nil, nil);
     check([asked isEqualToString:appRoot], @"hotd0g is asked to list the container parent");
     check([got isEqualToArray:wanted], @"the direct hotd0g list is returned unchanged");
-    // "worse_query only" cannot be honored below iOS 26: hotd0g is the only
-    // route, so a persisted preference must not leave the app with no access.
+    // hotd0g is the only route: a persisted old route preference must not
+    // leave the app with no access.
     wq_set_access_route(WQAccessRouteWorseQueryOnly);
     asked = nil;
     wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
@@ -217,7 +216,7 @@ static void testHotdogDirectEnumerationReplacesScan(void)
     });
     got = wq_enumerate(appRoot, 0, nil, nil);
     check([asked isEqualToString:appRoot] && [got isEqualToArray:wanted],
-          @"worse_query only is ignored where worse_query does not exist");
+          @"the old worse_query only preference is ignored (hotd0g only)");
     wq_set_access_route(WQAccessRouteAuto);
     wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
         (void)base;
@@ -226,40 +225,34 @@ static void testHotdogDirectEnumerationReplacesScan(void)
     check(wq_enumerate(@"/private/var/containers/Data/System", 0, nil, nil) == nil,
           @"an unlistable base fails instead of starting a full inode scan");
     wq_test_set_hotdog_enumerator(nil);
-    // The hard guard: on an OS without worse_query (the host is never iOS 26+),
-    // the query must not touch the App Group or its cache swap at all.
+    // worse_query is gone: the query helper must never be attempted.
     check(wq_query(@"/private/var/mobile", NO) == -1,
-          @"worse_query is never attempted before iOS 26");
-    wq_test_set_worse_query_available(YES);
+          @"worse_query is never attempted");
 }
 
-// iOS 26/27 with Prefer hotd0g: a working hotd0g lists the parent directly
-// (no app-database list, no full scan); Automatic never asks it to.
-static void testPreferHotdogListsDirectlyWhereWorseQueryWorks(void)
+// With worse_query removed, hotd0g lists the parent directly on every route
+// (no app-database list, no full scan).
+static void testHotdogListsDirectlyOnEveryRoute(void)
 {
     NSString *appRoot = @"/private/var/mobile/Containers/Data/Application";
     NSArray<NSString *> *wanted = @[[appRoot stringByAppendingPathComponent:@"A"],
                                     [appRoot stringByAppendingPathComponent:@"B"]];
     __block NSUInteger asked = 0;
-    wq_test_set_worse_query_available(YES);
     wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
         asked++;
         return [base isEqualToString:appRoot] ? wanted : nil;
     });
-    wq_set_access_route(WQAccessRoutePreferHotdog);
-    NSArray<NSString *> *got = wq_enumerate(appRoot, 0, nil, nil);
-    check(asked == 1 && [got isEqualToArray:wanted], @"Prefer hotd0g returns the direct hotd0g list on iOS 26/27");
-    // Automatic keeps worse_query's listing: hotd0g is not asked to enumerate.
+    for (NSNumber *route in @[@(WQAccessRouteAuto), @(WQAccessRoutePreferHotdog), @(WQAccessRouteWorseQueryOnly)]) {
+        wq_set_access_route((WQAccessRoute)route.integerValue);
+        asked = 0;
+        NSArray<NSString *> *got = wq_enumerate(appRoot, 0, nil, nil);
+        check(asked == 1 && [got isEqualToArray:wanted], @"hotd0g lists the container parent directly");
+    }
     // A fixed maxInode bypasses the shared full scan, so nothing slow runs.
     wq_set_access_route(WQAccessRouteAuto);
     asked = 0;
     (void)wq_enumerate(@"/private/var/mobile/Containers/Data/Application/none", 1, nil, nil);
-    check(asked == 0, @"Automatic does not list through hotd0g where worse_query works");
-    wq_set_access_route(WQAccessRoutePreferHotdog);
-    asked = 0;
-    (void)wq_enumerate(@"/private/var/mobile/Containers/Data/Application/none", 1, nil, nil);
     check(asked == 0, @"a bounded scan (maxInode > 0) is never replaced");
-    wq_set_access_route(WQAccessRouteAuto);
     wq_test_set_hotdog_enumerator(nil);
 }
 
@@ -281,7 +274,7 @@ int main(void)
 {
     @autoreleasepool {
         testHotdogDirectEnumerationReplacesScan();
-        testPreferHotdogListsDirectlyWhereWorseQueryWorks();
+        testHotdogListsDirectlyOnEveryRoute();
         testSharedDemand();
         kRoot = wq_shared_scan_roots()[0];
         memset(&kFsid, 0, sizeof(kFsid));

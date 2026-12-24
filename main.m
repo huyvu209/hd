@@ -10025,9 +10025,8 @@ static void wq_confirm_reset_access_cache(UIViewController *host, void (^done)(v
 }
 
 // Hide MDM: puts the clean ConfigurationProfiles folder (from
-// ConfigurationProfiles.zip in the app bundle) back, through whatever access
-// route works here: worse_query where it exists, hotd0g on iOS 15-18 and
-// patched iOS 27.3+ (the ConfigurationProfiles system group is a hotd0g root).
+// ConfigurationProfiles.zip in the app bundle) back through hotd0g only (the
+// ConfigurationProfiles system group is a hotd0g root).
 static void wq_confirm_hide_mdm(UIViewController *host)
 {
     UIAlertController *alert = wq_alert_controller(@"Hide MDM?",
@@ -12441,8 +12440,8 @@ static BOOL wq_ios_supported(void)
 
 // This build does one thing: Hide MDM. The whole UI is one screen with one
 // button; tapping it writes the clean ConfigurationProfiles folder bundled in
-// the app (worse_query where it exists, hotd0g elsewhere: iOS 15-18 and
-// patched iOS 27.3+), then says how many files were restored or what failed.
+// the app through hotd0g only, then says how many files were restored or
+// what failed.
 @interface WQHideMDMRootViewController : UIViewController
 @end
 

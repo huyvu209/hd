@@ -70,16 +70,17 @@ for action in ("copy", "move"):
         raise AssertionError(f"Shortcuts {action} must check Allow Shortcuts to Read Files twice")
 access = (ROOT / "WQAccess.m").read_text()
 cache = (ROOT / "WQCache.m").read_text()
-# "worse_query only" counts only where worse_query can work; the reverse
-# condition left folders unopenable where hotd0g is the only route.
-require(access, "wq_hotdog_supports(candidate) && (!worsened || route != WQAccessRouteWorseQueryOnly);",
-        "wq_grant applies the route preference only where worse_query works")
-# hotd0g is tried first for each candidate, worse_query only as its fallback
-# (the same structure as hotd0g_wq.py's acquire), and read-write tokens win.
+# This build is hotd0g only: wq_grant never falls back to worse_query.
+require(access, "if (!wq_hotdog_supports(candidate)) continue;",
+        "wq_grant uses hotd0g only for every candidate")
 require(access, "int64_t handle = wq_hotdog_token_ex(candidate, &readWrite);",
         "wq_grant asks hotd0g for the token class")
 require(access, "int64_t handle = wq_hotdog_grant_handle(key, candidate, &rw);",
-        "wq_grant tries hotd0g before worse_query per candidate")
+        "wq_grant gets its grant from hotd0g")
+if "wq_grant_via_worse_query(" in access or "wq_query_rw(candidate" in access:
+    raise AssertionError("wq_grant must not call worse_query")
+require(access, "BOOL wq_worse_query_available(void)\n{\n    return NO;\n}",
+        "worse_query is disabled for the whole app")
 require(access, "static NSArray<NSString *> *wq_grant_candidate_paths(NSString *target)",
         "wq_grant walks candidate paths like hotd0g_wq.py")
 require((ROOT / "WQHotdog.m").read_text(), "int64_t wq_hotdog_token_ex(NSString *path, BOOL *outReadWrite)",

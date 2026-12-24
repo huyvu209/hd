@@ -735,83 +735,9 @@ static NSArray<NSString *> *wq_grant_candidate_paths(NSString *target)
     return out;
 }
 
-// worse_query for one candidate path: the alternative query flags are tried
-// when the first set fails, an access cache repair is done once a minute,
-// and the token is only accepted when it opens the requested target (`key`).
-static int64_t wq_grant_via_worse_query(NSString *key, NSString *candidate, BOOL *outReadWrite)
-{
-    if (outReadWrite) *outReadWrite = NO;
-    static int preferAlt = -1;
-    BOOL altFirst = preferAlt >= 0 ? (BOOL)preferAlt : !wq_system_areas_reachable();
-    BOOL readWrite = NO;
-    BOOL ranWorseQuery = NO;
-    int64_t handle = wq_query_rw(candidate, altFirst, &readWrite);
-    ranWorseQuery = YES;
-    // A broken access cache refuses every folder until it is repaired: do
-    // what Settings → Reset Access Cache does (nothing is deleted; anything
-    // in the way is renamed aside), at most once a minute, and ask again.
-    if (handle == -5) {
-        static CFAbsoluteTime lastRepair;
-        if (CFAbsoluteTimeGetCurrent() - lastRepair > 60) {
-            lastRepair = CFAbsoluteTimeGetCurrent();
-            NSString *error = nil;
-            BOOL repaired = wq_reset_access_cache(&error);
-            wq_log(@"grant: access cache repaired automatically%@", repaired ? @"" : [@" — FAILED: " stringByAppendingString:error ?: @"?"]);
-            if (repaired) {
-                readWrite = NO;
-                handle = wq_query_rw(candidate, altFirst, &readWrite);
-            }
-        }
-    }
-    BOOL usedAlt = altFirst;
-    if (handle >= 0 && !wq_grant_opens(key)) {
-        static BOOL logged;
-        if (!logged) {
-            logged = YES;
-            wq_log(@"grant: the token for %@ doesn't open it (%@ query flags); trying the other flags", candidate,
-                   altFirst ? @"alternative" : @"standard");
-        }
-        wq_release_handle(handle);
-        handle = -8;
-        readWrite = NO;
-    }
-    if (handle < 0 && handle != -1 && handle != -2) {
-        BOOL altReadWrite = NO;
-        int64_t alt = wq_query_rw(candidate, !altFirst, &altReadWrite);
-        if (alt >= 0 && !wq_grant_opens(key)) {
-            wq_release_handle(alt);
-            alt = -8;
-            altReadWrite = NO;
-        }
-        if (alt >= 0) {
-            handle = alt;
-            usedAlt = !altFirst;
-            readWrite = altReadWrite;
-        }
-    }
-    // Decided once, by the first grant that works: some targets refuse to
-    // open for their own reasons, and a per-target fallback already covers
-    // the rest, so flipping the preference back and forth only costs queries.
-    if (ranWorseQuery && handle >= 0 && preferAlt < 0) {
-        preferAlt = usedAlt;
-        if (usedAlt != !wq_system_areas_reachable())
-            wq_log(@"grant: the %@ query flags work on this device", usedAlt ? @"alternative" : @"standard");
-    }
-    if (handle >= 0 && outReadWrite) *outReadWrite = readWrite;
-    return handle;
-}
-
 #ifdef WQ_ACCESS_TESTING
-// Tests override the platform answer so one build can exercise both routes.
-// Default "available" keeps every older scan fixture on its original path.
-static int wq_test_worse_query_available_override = 1;
 static NSArray<NSString *> *(^wq_test_hotdog_enumerator)(NSString *);
 static BOOL (^wq_test_grant_hook)(NSString *path);
-
-void wq_test_set_worse_query_available(BOOL available)
-{
-    wq_test_worse_query_available_override = available ? 1 : 0;
-}
 
 void wq_test_set_hotdog_enumerator(NSArray<NSString *> *(^enumerator)(NSString *))
 {
@@ -819,44 +745,17 @@ void wq_test_set_hotdog_enumerator(NSArray<NSString *> *(^enumerator)(NSString *
 }
 #endif
 
-// Whether worse_query can work here at all. It does not exist before iOS 26,
-// needs an App Group for its token cache, and Apple patched it in iOS 27.3
-// beta 2. Where this is NO, hotd0g is the only route and a full inode scan
-// would find folders it cannot open.
+// This build is hotd0g only: worse_query is gone from every route and from
+// the UI, so these answer NO on every iOS version. hotd0g lists container
+// parents directly instead of relying on worse_query or a full inode scan.
 BOOL wq_worse_query_available(void)
 {
-#ifdef WQ_ACCESS_TESTING
-    if (wq_test_worse_query_available_override >= 0)
-        return wq_test_worse_query_available_override == 1;
-#endif
-    if (!wq_worse_query_supported_os()) return NO;
-    return wq_app_group() != nil;
+    return NO;
 }
 
 BOOL wq_worse_query_supported_os(void)
 {
-#ifdef WQ_ACCESS_TESTING
-    if (wq_test_worse_query_available_override >= 0)
-        return wq_test_worse_query_available_override == 1;
-#endif
-    if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 26) {
-        static dispatch_once_t once;
-        dispatch_once(&once, ^{
-            NSString *version = NSProcessInfo.processInfo.operatingSystemVersionString ?: @"older iOS";
-            wq_log(@"grant: %@ is below iOS 26, where worse_query does not exist; only hotd0g is used (selected route: %@)",
-                   version, wq_access_route_label(wq_access_route()));
-        });
-        return NO;
-    }
-    static BOOL patched;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        char build[32] = {0};
-        size_t len = sizeof build - 1;
-        BOOL have = sysctlbyname("kern.osversion", build, &len, NULL, 0) == 0;
-        patched = have && WQWorseQueryPatchedBuild(@(build));
-    });
-    return !patched;
+    return NO;
 }
 
 // The direct listing hotd0g enables: once the container parent is granted it
@@ -952,8 +851,6 @@ static int64_t wq_grant_acquire(NSString *key)
     struct stat st;
     BOOL statOk = lstat(key.fileSystemRepresentation, &st) == 0;
     int statError = statOk ? 0 : errno;
-    WQAccessRoute route = wq_access_route();
-    BOOL worsened = wq_worse_query_available();
     NSArray<NSString *> *candidates = wq_grant_candidate_paths(key);
     if (!statOk && statError != EPERM && statError != EACCES) {
         // Missing target: only its parents can still be granted (a new file
@@ -963,40 +860,19 @@ static int64_t wq_grant_acquire(NSString *key)
     }
     int64_t readFallback = -1;
     for (NSString *candidate in candidates) {
-        // On iOS 17/18 worse_query is unavailable, so the "worse_query only"
-        // preference cannot be honored; hotd0g is the only way to open anything.
-        // (Same rule as wq_direct_container_children: the preference only counts
-        // where worse_query can work.) The exact condition is also checked by
-        // tests/browser_ui_regressions.py.
-        BOOL hotdog = wq_hotdog_supports(candidate) && (!worsened || route != WQAccessRouteWorseQueryOnly);
-        // Same structure as hotd0g_wq.py's acquire(): hotd0g first for this
-        // candidate, and worse_query only when hotd0g did not grant it.
-        if (hotdog) {
-            BOOL rw = NO;
-            int64_t handle = wq_hotdog_grant_handle(key, candidate, &rw);
-            if (handle >= 0) {
-                if (rw) {
-                    if (readFallback >= 0) wq_release_handle(readFallback);
-                    return handle;
-                }
-                // Keep the first read-only token as fallback, but keep looking
-                // through the candidates for a read-write one.
-                if (readFallback < 0) readFallback = handle;
-                else wq_release_handle(handle);
-                continue;
+        // hotd0g is the only access route: no worse_query fallback.
+        if (!wq_hotdog_supports(candidate)) continue;
+        BOOL rw = NO;
+        int64_t handle = wq_hotdog_grant_handle(key, candidate, &rw);
+        if (handle >= 0) {
+            if (rw) {
+                if (readFallback >= 0) wq_release_handle(readFallback);
+                return handle;
             }
-        }
-        if (worsened) {
-            BOOL rw = NO;
-            int64_t handle = wq_grant_via_worse_query(key, candidate, &rw);
-            if (handle >= 0) {
-                if (rw) {
-                    if (readFallback >= 0) wq_release_handle(readFallback);
-                    return handle;
-                }
-                if (readFallback < 0) readFallback = handle;
-                else wq_release_handle(handle);
-            }
+            // Keep the first read-only token as fallback, but keep looking
+            // through the candidates for a read-write one.
+            if (readFallback < 0) readFallback = handle;
+            else wq_release_handle(handle);
         }
     }
     return readFallback;

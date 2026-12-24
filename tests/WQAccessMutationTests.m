@@ -530,7 +530,9 @@ int main(void)
 
             check(wq_enumerate([base stringByAppendingPathComponent:@"absent"], 1, nil, nil) == nil, @"missing enumeration base is failure, not empty success");
             wq_test_volume_limit = 0;
-            check(wq_enumerate(base, 0, nil, nil) == nil, @"unavailable inode probe is failure, not silent fixed-range success");
+            // hotd0g-only: maxInode 0 lists an accessible folder directly instead
+            // of running an inode scan, so the volume probe isn't consulted.
+            check(wq_enumerate(base, 0, nil, nil) != nil, @"maxInode 0 lists an accessible folder without an inode scan");
             check(wq_enumerate(base, 1, nil, nil) != nil, @"explicit small bound still supports successful empty enumeration");
             check(wq_enumerate(base, INT64_MAX, nil, nil) == nil, @"overflowing scan bound is rejected before work dispatch");
             wq_test_volume_limit = -1;
