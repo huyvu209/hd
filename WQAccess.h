@@ -26,8 +26,8 @@ void wq_log(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 
 // Which sandbox-escape primitive wq_grant uses (Settings → Troubleshooting).
 typedef NS_ENUM(NSInteger, WQAccessRoute) {
-    WQAccessRouteAuto = 0,            // worse_query, then hotd0g if it refuses
-    WQAccessRoutePreferHotdog = 1,    // hotd0g first, worse_query as fallback
+    WQAccessRouteAuto = 0,            // hotd0g first (read-write preferred), then worse_query
+    WQAccessRoutePreferHotdog = 1,    // hotd0g first, worse_query as fallback (also lists via hotd0g)
     WQAccessRouteWorseQueryOnly = 2,  // worse_query only, never hotd0g
 };
 WQAccessRoute wq_access_route(void);

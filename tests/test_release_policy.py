@@ -36,18 +36,17 @@ class ReleasePolicyTests(unittest.TestCase):
             entitlements["com.apple.security.application-groups"],
             ["group.cz.kolbi.wqfiles"],
         )
-        # Siri is opt-in (entitlements-hotd0g.plist); the default signature
-        # must stay usable with a plain App Group profile.
+        # No Siri entitlement is used or required by either route.
         self.assertNotIn("com.apple.developer.siri", entitlements)
 
-    def test_hotdog_entitlements_keep_the_group_and_add_siri(self):
+    def test_hotdog_entitlements_keep_the_group_without_siri(self):
         with (ROOT / "entitlements-hotd0g.plist").open("rb") as plist_file:
             entitlements = plistlib.load(plist_file)
         self.assertEqual(
             entitlements["com.apple.security.application-groups"],
             ["group.cz.kolbi.wqfiles"],
         )
-        self.assertIs(entitlements.get("com.apple.developer.siri"), True)
+        self.assertNotIn("com.apple.developer.siri", entitlements)
         self.assertNotIn("application-identifier", entitlements)
 
     def test_catalog_policy_is_explicitly_15_0(self):

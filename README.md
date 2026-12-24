@@ -132,11 +132,19 @@ used; the Log shows the choice.
 
 | Route | Works on | Needs |
 |---|---|---|
-| **worse_query** (default where available) | iOS 26.0–26.7.3, iOS 27.0–27.3 beta 1 | An App Group entitlement |
-| **hotd0g** | iOS 15.0 and later, including iOS 27.3 beta 2+ (tested up to iPadOS 27.0.1) | No special entitlement. A FileProvider carrier on iOS 18 and iOS 27 (iOS 15/16/17 need none); where worse_query works, the carrier is optional and only speeds up listing |
+| **hotd0g** | iOS 15.0 and later, including iOS 27.3 beta 2+ (tested up to iPadOS 27.0.1) | No special entitlement (no Siri entitlement is used or required). A FileProvider carrier on iOS 18 and iOS 27 for the forged routes (iOS 15/16/17 need none); where worse_query works, the carrier is optional and only speeds up listing |
+| **worse_query** (fallback) | iOS 26.0–26.7.3, iOS 27.0–27.3 beta 1 | An App Group entitlement |
 
-**Automatic** uses worse_query where it works and falls back to hotd0g.
-**Prefer hotd0g** tries hotd0g first. **worse_query only** disables hotd0g.
+Granting follows the structure of `hotd0g_wq.py`: **hotd0g is tried first**
+and **worse_query is the fallback**. Each request walks the target and its
+parents up to the reachable root, keeps a read-only token only as a fallback,
+and keeps looking until it gets a read-write token
+(`com.apple.app-sandbox.read-write`) from hotd0g or worse_query.
+
+**Automatic** tries hotd0g first and falls back to worse_query; where
+worse_query works, its container listing is still used. **Prefer hotd0g**
+also lists container folders directly through hotd0g where it works.
+**worse_query only** disables hotd0g.
 Where worse_query is unavailable (iOS 15 to 18, no App Group, or iOS 27.3 beta 2+),
 hotd0g is the only route and is tried first regardless. On iOS 15 to 18 the
 **worse_query only** choice is hidden and ignored (a persisted value shows as
@@ -145,11 +153,11 @@ app unable to open any other app's folder. The Log says so once on startup.
 
 hotd0g works by connecting to Siri Shortcuts' XPC service, which resolves a
 bookmark without the access check its siblings have. The service accepted
-every signature tried so far: a build with neither the Siri entitlement nor an
-App Group listed every app when signed with a free Apple ID certificate (iOS
-15.8.8, 16, 17, 18 and iPadOS 27.0.1), a paid development profile and an Ad Hoc
-distribution profile (iPadOS 27.0.1); adding `com.apple.developer.siri`
-changed nothing; on iOS 16.4.1 a build with no entitlements at all connected.
+every signature tried so far: a build with no entitlements at all listed every
+app when signed with a free Apple ID certificate (iOS 15.8.8, 16, 17, 18 and
+iPadOS 27.0.1) and on iOS 16.4.1; a paid development profile and an Ad Hoc
+distribution profile worked on iPadOS 27.0.1. No `com.apple.developer.siri`
+entitlement is used or required.
 
 The service itself can stop working: it isn't running (error 4097, seen on
 iOS 16.5), or it got stuck after many folders were opened and refuses even
@@ -172,6 +180,7 @@ hotd0g's two primitives (PhotosFileProvider path traversal and LocalStorage
 | `/private/var/containers/Bundle/Application` | **no** | app bundles (`Info.plist`, `Assets.car`, icon PNGs) |
 | `/private/var/containers/Data/System` | **no** | System Data |
 | `/private/var/containers/Shared/SystemGroup` | **no** | system groups, including lsd's icon cache |
+| `/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles` | yes via the plain bookmark route (as in `hotd0g_wq.py`) | ConfigurationProfiles (profiles, restrictions) |
 | `/private/var/db`, `/private/var/root`, `/Applications` | **no** | outside the mobile tree / root-owned |
 
 A token does not bypass Unix permissions: root-owned files under those mobile
@@ -808,15 +817,15 @@ of **Log** shows the group it got, or "No App Group" when it got none.
 <a id="signing-hotd0g-ios-161718"></a>
 ### Signing: hotd0g (iOS 15/16/17/18)
 
-hotd0g needs no special entitlement. A build with neither
-`com.apple.developer.siri` nor an App Group reached every app with each of:
+hotd0g needs no special entitlement, and WQ Files does **not** use or
+require `com.apple.developer.siri`. A build with no entitlements at all
+reached every app with each of:
 
-| Signature | `get-task-allow` | Siri | Tested on | Result |
-|---|---|---|---|---|
-| Free Apple ID certificate (AltStore, SideStore, Sideloadly) | 1 | no | iOS 15.8.8, 16, 17, 18, iPadOS 27.0.1 | works |
-| Paid development profile (Xcode) | 1 | no | iPadOS 27.0.1 | works |
-| Ad Hoc distribution profile (Feather, ESign and similar sign this way) | 0 | no | iPadOS 27.0.1 | works |
-| Ad Hoc distribution profile | 0 | yes | iPadOS 27.0.1 | works |
+| Signature | `get-task-allow` | Tested on | Result |
+|---|---|---|---|
+| Free Apple ID certificate (AltStore, SideStore, Sideloadly) | 1 | iOS 15.8.8, 16, 17, 18, iPadOS 27.0.1 | works |
+| Paid development profile (Xcode) | 1 | iPadOS 27.0.1 | works |
+| Ad Hoc distribution profile (Feather, ESign and similar sign this way) | 0 | iPadOS 27.0.1 | works |
 
 If the Log shows `hotdog: VoiceShortcuts XPC … 4097`, the entitlement isn't
 the cause: follow **hotd0g can't connect** under
@@ -833,9 +842,8 @@ faster direct listing.
 
 Building locally:
 The default `entitlements.plist` is enough for both worse_query and hotd0g.
-`WQ_ENTITLEMENTS=entitlements-hotd0g.plist ./build.sh` also adds the Siri
-entitlement (a sideloader then has to keep it and use a profile that
-authorizes it); no test so far needed it.
+`entitlements-hotd0g.plist` is kept for existing build scripts and has the
+same App Group entitlement; neither file contains `com.apple.developer.siri`.
 
 ## Build and signing
 
@@ -843,8 +851,8 @@ authorizes it); no test so far needed it.
 entitlement (`group.cz.kolbi.wqfiles`). worse_query needs an App Group, so
 re-sign with a tool that keeps one (without it, WQ Files falls back to hotd0g); the app uses whichever group it actually
 receives and shows it at the top of the **Log**. If it reports "No App Group",
-the signer dropped it. `WQ_ENTITLEMENTS=entitlements-hotd0g.plist` adds the Siri entitlement, which
-hotd0g hasn't needed so far (see above).
+the signer dropped it. hotd0g needs no Siri entitlement; no entitlement file
+here contains `com.apple.developer.siri` (see above).
 
 The Shortcuts actions are App Intents, which exist in Swift only:
 `WQShortcuts.swift` is compiled with `swiftc`, and Xcode's

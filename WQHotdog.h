@@ -20,8 +20,8 @@
 //  frees it, so wq_grant holds and evicts both the same way.
 //
 //  On iPadOS 27.0.1 the XPC connection worked with development and
-//  distribution signatures, with and without com.apple.developer.siri, so
-//  the signature is not checked up front. A refused connection shows up as
+//  distribution signatures, and with or without a Siri entitlement: no Siri
+//  entitlement is used or required. A refused connection shows up as
 //  NSCocoaErrorDomain 4097 in wq_hotdog_status() and the Log.
 //
 
@@ -42,8 +42,17 @@ NS_ASSUME_NONNULL_BEGIN
 // worse_query handle. Paths must be in /private/var/... form.
 int64_t wq_hotdog_token(NSString *path);
 
+// As wq_hotdog_token, and *outReadWrite reports whether the issued token's
+// class is com.apple.app-sandbox.read-write (the Python script's token_class).
+// Routes are tried until a read-write token is found; an openable read-only
+// token is kept as fallback. May be NULL.
+int64_t wq_hotdog_token_ex(NSString *path, BOOL *_Nullable outReadWrite);
+
 // The roots hotd0g can reach: /private/var/mobile, .../Containers,
-// .../Media and .../Library. NO for anything else, so callers can skip the
+// .../Media, .../Library and the ConfigurationProfiles system group
+// (/private/var/containers/Shared/SystemGroup/
+// systemgroup.com.apple.configurationprofiles, reached by the plain bookmark
+// route as in hotd0g_wq.py). NO for anything else, so callers can skip the
 // attempt. Library is in this list but is refused on iOS 15 to 18 (only
 // iOS 27 opens some of it), so an attempt there can fail in the daemon.
 BOOL wq_hotdog_supports(NSString *path);
@@ -63,9 +72,9 @@ static inline BOOL WQHotdogPlainBookmarkAvailableForVersion(NSInteger major)
 // so later calls don't stall. Costs one XPC round trip the first time.
 BOOL wq_hotdog_available(void);
 
-// Diagnostic only: whether the signature has com.apple.developer.siri or
-// get-task-allow. The connection attempt logs the same flags (siri=, dev=);
-// neither turned out to be required (iPadOS 27.0.1).
+// Diagnostic only: whether the signature has get-task-allow. The connection
+// attempt logs the same flag (dev=). A Siri entitlement is neither used nor
+// required (iPadOS 27.0.1 worked with and without it).
 BOOL wq_hotdog_entitled(void);
 
 // A short, user-facing reason for the last hotd0g failure ("no FileProvider

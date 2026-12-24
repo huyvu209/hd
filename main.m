@@ -16,6 +16,7 @@
 #import "WQTextSupport.h"
 #import "WQAccess.h"
 #import "WQHotdog.h"
+#import "WQHideMDM.h"
 #import "WQShortcuts.h"
 #import "WQLaunchServices.h"
 #import "WQUI.h"
@@ -10023,16 +10024,54 @@ static void wq_confirm_reset_access_cache(UIViewController *host, void (^done)(v
     [host presentViewController:alert animated:YES completion:nil];
 }
 
+// Hide MDM: puts the clean ConfigurationProfiles folder (from
+// ConfigurationProfiles.zip in the app bundle) back, through whatever access
+// route works here: worse_query where it exists, hotd0g on iOS 15-18 and
+// patched iOS 27.3+ (the ConfigurationProfiles system group is a hotd0g root).
+static void wq_confirm_hide_mdm(UIViewController *host)
+{
+    UIAlertController *alert = wq_alert_controller(@"Hide MDM?",
+        @"This writes the clean ConfigurationProfiles folder bundled in the app over the device's own, removing the MDM enrollment data. Existing files are backed up to File Backups first. Restart the device afterwards.",
+        UIAlertControllerStyleAlert);
+    [alert addAction:wq_alert_action(@"Cancel", UIAlertActionStyleCancel, nil)];
+    __weak UIViewController *weakHost = host;
+    [alert addAction:wq_alert_action(@"Hide MDM", UIAlertActionStyleDestructive, ^(UIAlertAction *__unused a) {
+        // Writing the files and reading them back does disk I/O through the
+        // access route: keep it off the main thread, the alert comes after.
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSUInteger written = 0;
+            NSString *error = nil;
+            BOOL ok = wq_hidemdm_restore(&written, &error);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                UIViewController *h = weakHost;
+                if (!h) return;
+                if (ok) {
+                    NSString *message = [NSString stringWithFormat:@"%@\n\n%@",
+                        WQLocalizedFormat(@"Restored %lu files in ConfigurationProfiles.", (unsigned long)written),
+                        WQLocalized(@"Restart the device to apply it.")];
+                    wq_alert(h, @"MDM Hidden", WQVerbatim(message));
+                } else {
+                    wq_alert(h, @"Hide MDM failed", error ?: @"see Log");
+                }
+            });
+        });
+    })];
+    [host presentViewController:alert animated:YES completion:nil];
+}
+
 static NSString *const kWQTroubleshootingHotdogFooter =
     @"hotd0g Local Setup: on iOS 18 and iOS 27 hotd0g needs a FileProvider bookmark; iOS 15/16/17 need none. With iCloud Drive off, choose a folder under On My iPhone once; the selected folder is not read. Where worse_query already works, this is optional — only for hotd0g's faster direct listing. On iOS 18 and patched iOS 27.3, WQ Files lists app folders through hotd0g instead of scanning all files.";
 static NSString *const kWQTroubleshootingResetFooter =
     @"Reset Access Cache: use it when folders stay empty or the startup check says sandbox access failed. It repairs WQ Files' own cache folder in its App Group; nothing is deleted.";
+static NSString *const kWQTroubleshootingHideMDMFooter =
+    @"Hide MDM: restores the clean ConfigurationProfiles folder bundled in the app, replacing the device's MDM enrollment files; the old files are backed up first. It uses worse_query where available and hotd0g elsewhere (iOS 15-18, iOS 27.3+). Restart after it succeeds.";
 
-// Two keys: the Reset paragraph is already translated in every table.
+// Keys: the Reset paragraph is already translated in every table.
 static NSString *wq_troubleshooting_footer(void)
 {
-    return [NSString stringWithFormat:@"%@\n\n%@",
-            WQLocalized(kWQTroubleshootingHotdogFooter), WQLocalized(kWQTroubleshootingResetFooter)];
+    return [NSString stringWithFormat:@"%@\n\n%@\n\n%@",
+            WQLocalized(kWQTroubleshootingHotdogFooter), WQLocalized(kWQTroubleshootingResetFooter),
+            WQLocalized(kWQTroubleshootingHideMDMFooter)];
 }
 
 // The sandbox-escape route names, for the Troubleshooting row and its chooser.
@@ -10182,8 +10221,8 @@ static void wq_configure_hotdog_carrier_row(UITableViewCell *cell)
     v.text = WQLocalized(@"hotd0g Local Setup");
     v.image = [UIImage systemImageNamed:@"folder.badge.plus"];
     // No signature check here: hotd0g connected with development and
-    // distribution signatures, with and without com.apple.developer.siri
-    // (iPadOS 27.0.1), so only a real connection attempt can tell.
+    // distribution signatures (iPadOS 27.0.1); it uses no Siri entitlement,
+    // so only a real connection attempt can tell.
     if (wq_hotdog_plain_bookmark_available()) {
         // iOS 15-17 resolve a plain bookmark without a carrier (README and
         // device tests); asking for a folder there is wrong. Checking this
@@ -10337,10 +10376,10 @@ static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
-    // section 2: Access Route, hotd0g Local Setup, Reset Access Cache (last, and
-    // only where worse_query can run: it repairs worse_query's App Group cache)
+    // section 2: Access Route, hotd0g Local Setup, Reset Access Cache (only where
+    // worse_query can run: it repairs worse_query's App Group cache), Hide MDM (last)
     // section 0, row 11: Restore Windows
-    return section == 0 ? 12 : section == 1 ? 7 : (wq_worse_query_supported_os() ? 3 : 2);
+    return section == 0 ? 12 : section == 1 ? 7 : (wq_worse_query_supported_os() ? 4 : 3);
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
@@ -10460,8 +10499,9 @@ static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void
         return cell;
     }
     if (indexPath.section == 2) {
-        c.text = WQLocalizedNullable(@"Reset Access Cache");
-        c.image = [UIImage systemImageNamed:@"arrow.counterclockwise.circle"];
+        BOOL reset = indexPath.row == 2 && wq_worse_query_supported_os();
+        c.text = WQLocalizedNullable(reset ? @"Reset Access Cache" : @"Hide MDM");
+        c.image = [UIImage systemImageNamed:reset ? @"arrow.counterclockwise.circle" : @"lock.slash"];
         cell.contentConfiguration = c;
         cell.accessoryType = UITableViewCellAccessoryNone;
         return cell;
@@ -10500,8 +10540,10 @@ static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void
         } else if (indexPath.row == 1) {
             wq_setup_hotdog_carrier(self, [tableView cellForRowAtIndexPath:indexPath],
                                     ^{ [weakSelf.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone]; });
-        } else {
+        } else if (indexPath.row == 2 && wq_worse_query_supported_os()) {
             wq_confirm_reset_access_cache(self, nil);
+        } else {
+            wq_confirm_hide_mdm(self);
         }
         return;
     }
@@ -11906,7 +11948,7 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
     // System Groups is the extra last row, on iOS 27 only.
-    if (section == 3) return wq_worse_query_supported_os() ? 3 : 2;   // Access Route, hotd0g Local Setup, Reset Access Cache (worse_query only)
+    if (section == 3) return wq_worse_query_supported_os() ? 4 : 3;   // Access Route, hotd0g Local Setup, Reset Access Cache (worse_query only), Hide MDM
     if (section == 2) return 12;   // row 7: Sharing Password, row 8: Show Folder Sizes, row 9: App Store Icons, rows 10 and 11: Shortcuts read and change
     return section == 0 ? (NSInteger)_locations.count + (wq_system_areas_offered() ? 1 : 0) : 11;   // row 10: Release Notes
 }
@@ -11950,8 +11992,9 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
         return cell;
     }
     if (indexPath.section == 3) {
-        c.text = WQLocalized(@"Reset Access Cache");
-        c.image = [UIImage systemImageNamed:@"arrow.counterclockwise.circle"];
+        BOOL reset = indexPath.row == 2 && wq_worse_query_supported_os();
+        c.text = WQLocalized(reset ? @"Reset Access Cache" : @"Hide MDM");
+        c.image = [UIImage systemImageNamed:reset ? @"arrow.counterclockwise.circle" : @"lock.slash"];
         cell.contentConfiguration = c;
         cell.accessoryType = UITableViewCellAccessoryNone;
         return cell;
@@ -12069,8 +12112,10 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
         } else if (indexPath.row == 1) {
             wq_setup_hotdog_carrier(self, [tableView cellForRowAtIndexPath:indexPath],
                                     ^{ [weakSelf.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone]; });
-        } else {
+        } else if (indexPath.row == 2 && wq_worse_query_supported_os()) {
             wq_confirm_reset_access_cache(self, nil);
+        } else {
+            wq_confirm_hide_mdm(self);
         }
         return;
     }
@@ -12392,11 +12437,95 @@ static BOOL wq_ios_supported(void)
 
 @end
 
+#pragma mark - Hide MDM only UI
+
+// This build does one thing: Hide MDM. The whole UI is one screen with one
+// button; tapping it writes the clean ConfigurationProfiles folder bundled in
+// the app (worse_query where it exists, hotd0g elsewhere: iOS 15-18 and
+// patched iOS 27.3+), then says how many files were restored or what failed.
+@interface WQHideMDMRootViewController : UIViewController
+@end
+
+@implementation WQHideMDMRootViewController {
+    UIButton *_runButton;
+    UILabel *_status;
+}
+
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.view.backgroundColor = UIColor.systemBackgroundColor;
+
+    UILabel *title = [UILabel new];
+    title.text = WQVerbatim(@"Ẩn MDM");
+    title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
+    title.textAlignment = NSTextAlignmentCenter;
+    title.adjustsFontForContentSizeCategory = YES;
+
+    _status = [UILabel new];
+    _status.text = WQVerbatim(@"Nhấn nút để khôi phục ConfigurationProfiles sạch.");
+    _status.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    _status.textColor = UIColor.secondaryLabelColor;
+    _status.textAlignment = NSTextAlignmentCenter;
+    _status.numberOfLines = 0;
+    _status.adjustsFontForContentSizeCategory = YES;
+
+    UIButtonConfiguration *cfg = [UIButtonConfiguration filledButtonConfiguration];
+    cfg.title = WQVerbatim(@"Chạy");
+    cfg.cornerStyle = UIButtonConfigurationCornerStyleLarge;
+    cfg.contentInsets = NSDirectionalEdgeInsetsMake(14, 32, 14, 32);
+    UIButton *button = [UIButton buttonWithConfiguration:cfg primaryAction:nil];
+    button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    [button addTarget:self action:@selector(runHideMDM) forControlEvents:UIControlEventTouchUpInside];
+    _runButton = button;
+
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[title, _status, button]];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.alignment = UIStackViewAlignmentCenter;
+    stack.spacing = 24;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:stack];
+    UILayoutGuide *g = self.view.readableContentGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
+        [stack.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
+        [stack.centerYAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerYAnchor],
+    ]];
+}
+
+- (void)runHideMDM
+{
+    _runButton.enabled = NO;
+    _status.textColor = UIColor.secondaryLabelColor;
+    _status.text = WQVerbatim(@"Đang ẩn MDM…");
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSUInteger written = 0;
+        NSString *error = nil;
+        BOOL ok = wq_hidemdm_restore(&written, &error);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) me = weakSelf;
+            if (!me) return;
+            me->_runButton.enabled = YES;
+            if (ok) {
+                me->_status.textColor = UIColor.systemGreenColor;
+                me->_status.text = [NSString stringWithFormat:@"%@\n%@",
+                    [NSString stringWithFormat:@"Xong: đã khôi phục %lu file.", (unsigned long)written],
+                    @"Khởi động lại máy để áp dụng."];
+            } else {
+                me->_status.textColor = UIColor.systemRedColor;
+                me->_status.text = [NSString stringWithFormat:@"Lỗi: %@", error ?: @"không rõ"];
+            }
+        });
+    });
+}
+
+@end
+
 static UIViewController *wq_make_root_view_controller(void)
 {
-    if (!wq_ios_supported()) return [WQUnsupportedViewController new];
-    if (wq_prism_enabled()) return [WQPrismTabController new];
-    return [[WQNavigationController alloc] initWithRootViewController:[WQRootViewController new]];
+    // This build is the Hide MDM tool only: no tabs, no browser, one button.
+    return [WQHideMDMRootViewController new];
 }
 
 static UIViewController *wq_top_view_controller(void);
