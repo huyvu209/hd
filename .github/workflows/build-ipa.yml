@@ -31,7 +31,18 @@ jobs:
           python3 --version
 
       - name: Build WQFiles.ipa (host tests + device build)
-        run: bash build.sh
+        run: |
+          set -o pipefail
+          bash build.sh 2>&1 | tee build.log
+
+      - name: Show failure excerpt
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            tail -n 80 build.log | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
