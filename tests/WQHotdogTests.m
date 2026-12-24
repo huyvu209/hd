@@ -101,6 +101,31 @@ static NSData *Fixture(NSString *fpid)
     return out;
 }
 
+static NSData *BookmarkWithoutIdentifier(void)
+{
+    NSMutableData *body = [NSMutableData data];
+    Append32(body, 0);
+    const char other[] = "unchanged record";
+    uint32_t otherOff = wq_bm_append(body, 0x0101, other, sizeof(other) - 1);
+    uint32_t toc = (uint32_t)body.length;
+    Append32(body, 12 + 1 * 12);
+    Append32(body, 0xfffffffe);
+    Append32(body, 1);
+    Append32(body, 0);
+    Append32(body, 1);
+    Append32(body, 0x1000);
+    Append32(body, otherOff);
+    Append32(body, 0);
+    Put32(body, 0, toc);
+    NSMutableData *out = [NSMutableData dataWithLength:16];
+    [out replaceBytesInRange:NSMakeRange(0, 4) withBytes:"book" length:4];
+    Put32(out, 8, 0x100);
+    Put32(out, 12, 16);
+    [out appendData:body];
+    Put32(out, 4, (uint32_t)out.length);
+    return out;
+}
+
 static NSString *Identifier(NSData *bookmark)
 {
     NSData *record = wq_bm_record(bookmark, 0x2070);
@@ -132,6 +157,18 @@ static void TestLocalCarrierAndRewrite(void)
     NSData *again = wq_bm_rebuild(rewritten, 0x2070,
                                   [target dataUsingEncoding:NSUTF8StringEncoding], 0x0101);
     WQCheck([again isEqualToData:rewritten]);
+
+    // An ordinary bookmark without a FileProvider identifier gets the key
+    // inserted (the synthetic carrier fallback in wq_hd_synthetic_carrier).
+    NSData *ordinary = BookmarkWithoutIdentifier();
+    WQCheck(!wq_hd_carrier_from_bookmark(ordinary, NULL, NULL));
+    NSString *synthetic = @"fp:/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=/com.apple.FileProvider.LocalStorage//synthetic";
+    NSData *inserted = wq_bm_rebuild(ordinary, 0x2070,
+                                     [synthetic dataUsingEncoding:NSUTF8StringEncoding], 0x0101);
+    WQCheck([Identifier(inserted) isEqualToString:synthetic]);
+    NSData *kept = wq_bm_record(inserted, 0x1000);
+    WQCheck(kept.length == sizeof("unchanged record") - 1);
+    WQCheck(memcmp(kept.bytes, "unchanged record", kept.length) == 0);
 }
 
 static void TestMalformedBookmarks(void)
@@ -207,6 +244,12 @@ static void TestRoutes(void)
     WQCheck([wq_hd_photos_item(@"/private/var/mobile/Containers") isEqualToString:@"../../../.."]);
     WQCheck([wq_hd_photos_item(@"/private/var/mobile/Containers/Data/Application")
              isEqualToString:@"../../../../Data/Application"]);
+    // The ConfigurationProfiles system group lives in /private/var/containers,
+    // not /private/var/mobile/Containers (hotd0g_wq.py's _photos_item also
+    // maps this tree; six levels up reaches /private/var).
+    WQCheck([wq_hd_photos_item(@"/private/var/containers") isEqualToString:@"../../../../../../containers"]);
+    WQCheck([wq_hd_photos_item(@"/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles")
+             isEqualToString:@"../../../../../../containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles"]);
 }
 
 // Review Dec 19: a Mobile Documents folder with entries is not a carrier.
