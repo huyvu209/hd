@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel image: the arm64 macOS pool was too congested to pick the job up.
+    # The build targets arm64 iOS in either case.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - name: Checkout
