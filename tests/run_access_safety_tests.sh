@@ -8,7 +8,7 @@ export TMPDIR="$PWD/$OUT/tmp/"
 SDK=$(xcrun --sdk macosx --show-sdk-path)
 # The sources of each test come from its compile_run line in run_all_tests.sh,
 # the one place that lists them: a copy of the lists here went stale when a
-# test gained a source file (WQHotdog.m), and this runner stopped linking.
+# test gained a source file, and this runner stopped linking.
 for test in WQAccessSafetyTests WQAccessMutationTests WQAccessTreeTests WQAccessCopyTests; do
     line=$(grep -E "^compile_run $test( |\$)" tests/run_all_tests.sh || true)
     if [[ -z "$line" ]]; then

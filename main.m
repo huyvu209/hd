@@ -15,7 +15,6 @@
 #import <sys/utsname.h>
 #import "WQTextSupport.h"
 #import "WQAccess.h"
-#import "WQHotdog.h"
 #import "WQHideMDM.h"
 #import "WQShortcuts.h"
 #import "WQLaunchServices.h"
@@ -1192,16 +1191,14 @@ static void wq_save_recents(NSArray<NSDictionary *> *list)
 }
 
 // What the Containers list leaves out on this device, and why; nil when
-// everything is offered. hotd0g reaches only /private/var/mobile (Containers,
-// Media, and Library on iOS 27 only: iOS 15-18 refuse it, #98), so where it is the only route System Data, System Groups
-// and the rest of /private/var/containers are hidden, while Internal Daemons
-// are listed directly (no file-id scan).
+// everything is offered. Without worse_query (before iOS 26) only
+// /private/var/mobile is directly listable, so System Data, System Groups
+// and the rest of /private/var/containers are hidden.
 static NSString *wq_unreachable_areas_note(void)
 {
     if (wq_system_areas_offered()) return nil;
-    // No App Group: hotd0g alone, whatever the iOS version.
-    if (!wq_worse_query_supported_os() || wq_system_areas_reachable())
-        return WQLocalized(@"With hotd0g, WQ Files reaches app, extension, daemon and App Group data and Media under /var/mobile. On iOS 18 and earlier, Library (/var/mobile/Library) is refused. System Data, System Groups and other folders under /var/containers can't be reached.");
+    if (!wq_worse_query_supported_os())
+        return WQLocalized(@"Without worse_query on this iOS version, WQ Files reaches app, extension, daemon and App Group data and Media under /var/mobile. System Data, System Groups and other folders under /var/containers can't be reached.");
     return WQLocalized(@"On iOS 26, System Data and System Groups can't be reached (worse_query covers them on iOS 27 only), and Internal Daemons need a scan of every file id: the first one can take most of an hour on a well-used device, later ones only check new files.");
 }
 
@@ -1793,7 +1790,7 @@ static const CFTimeInterval kWQThumbnailVideoDeadline = 8;
 // Read through WQ Files' own access, like opening the file: the system's
 // thumbnail service can't read other apps' folders. `readFailed`: the file
 // couldn't be read at all (as opposed to read but not decoded), which can
-// pass, e.g. while hotd0g is still granting the folder. `gaveUp`: a video
+// pass, e.g. while a grant is still being requested. `gaveUp`: a video
 // frame took past the deadline; not a verdict on the file either.
 static UIImage *wq_thumbnail_make(NSString *path, WQThumbnailKind kind, BOOL *readFailed, BOOL *gaveUp)
 {
@@ -4818,9 +4815,8 @@ static NSSet<NSString *> *wq_backed_up_bundle_ids(void)
         for (NSString *entry in entries) {
             entryIndex++;
             // Each container needs a token and its identifier: hundreds take a
-            // few seconds, so show where it is. That includes folders hotd0g
-            // lists directly (iOS 15-18): the names come at once, the labels
-            // need a grant each.
+            // few seconds, so show where it is. The names come at once, the
+            // labels need a grant each.
             if ((haveFullPaths || labels) && (entryIndex == 1 || entryIndex % 10 == 0)) {
                 NSUInteger shown = entryIndex;
                 dispatch_async(dispatch_get_main_queue(), ^{
@@ -4932,10 +4928,6 @@ static NSSet<NSString *> *wq_backed_up_bundle_ids(void)
                 : (error.length ? error
                    : !wq_app_group() && wq_worse_query_supported_os() ? WQLocalized(@"WQ Files has no App Group, so it can't open other apps' folders. Re-sign it with a tool that keeps the App Group (see Signing in the README).")
                    : wq_full_scan_was_declined() ? WQLocalized(@"Not listed yet: this needs a scan of all files. Pull down to start it.")
-                   // Only where hotd0g is the route in use: one failed fallback
-                   // attempt elsewhere must not blame it for a worse_query reason.
-                   : !wq_worse_query_available() && wq_hotdog_identity_problem() ? wq_hotdog_identity_problem()
-                   : !wq_worse_query_available() && wq_hotdog_service_refused() ? WQLocalized(@"The Siri Shortcuts service, which hotd0g goes through, isn't answering. Restart the device, then open WQ Files again. On a jailbroken device, killing siriactionsd (for example with CocoaTop) does the same: it starts again on the next connection.")
                    : WQLocalized(@"Cannot list this folder. Container enumeration failed; see Log."));
             self->_scanStatus = nil;
             self->_lastReloadFinished = NSDate.date.timeIntervalSinceReferenceDate;
@@ -7975,14 +7967,14 @@ static NSAttributedString *WQPrismButtonTitle(NSString *title)
         attributes:@{NSFontAttributeName: [UIFont systemFontOfSize:12.0 weight:UIFontWeightSemibold]}];
 }
 
-// Who found the two ways in. Names and handles, so the line reads the same in
-// every language.
+// Who found the way in. Name and handle, so the line reads the same in every
+// language.
 static NSString *wq_credit_line(void)
 {
-    return WQLocalized(@"Sandbox escapes: worse_query by @forcequitOS and hotd0g by @lost_fnm");
+    return WQLocalized(@"Sandbox escape: worse_query by @forcequitOS");
 }
 
-// The credit under the start screens: two people now, so tapping it offers both.
+// The credit under the start screens: tapping it opens the author's profile.
 static UIButton *wq_credit_button(UIButtonConfiguration *configuration)
 {
     UIButton *button = [UIButton buttonWithConfiguration:configuration primaryAction:nil];
@@ -7992,8 +7984,7 @@ static UIButton *wq_credit_button(UIButtonConfiguration *configuration)
             [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
         }];
     };
-    button.menu = [UIMenu menuWithChildren:@[link(@"worse_query: @forcequitOS", @"forcequitOS"),
-                                             link(@"hotd0g: @lost_fnm", @"lost_fnm")]];
+    button.menu = [UIMenu menuWithChildren:@[link(@"worse_query: @forcequitOS", @"forcequitOS")]];
     button.showsMenuAsPrimaryAction = YES;
     button.titleLabel.numberOfLines = 0;
     return button;
@@ -10025,8 +10016,8 @@ static void wq_confirm_reset_access_cache(UIViewController *host, void (^done)(v
 }
 
 // Hide MDM: puts the clean ConfigurationProfiles folder (from
-// ConfigurationProfiles.zip in the app bundle) back through hotd0g only (the
-// ConfigurationProfiles system group is a hotd0g root).
+// ConfigurationProfiles.zip in the app bundle) back through worse_query
+// (including the App Group Caches race on iOS 27.3+).
 static void wq_confirm_hide_mdm(UIViewController *host)
 {
     UIAlertController *alert = wq_alert_controller(@"Hide MDM?",
@@ -10058,264 +10049,17 @@ static void wq_confirm_hide_mdm(UIViewController *host)
     [host presentViewController:alert animated:YES completion:nil];
 }
 
-static NSString *const kWQTroubleshootingHotdogFooter =
-    @"hotd0g Local Setup: on iOS 18 and iOS 27 hotd0g needs a FileProvider bookmark; iOS 15/16/17 need none. With iCloud Drive off, choose a folder under On My iPhone once; the selected folder is not read. Where worse_query already works, this is optional — only for hotd0g's faster direct listing. On iOS 18 and patched iOS 27.3, WQ Files lists app folders through hotd0g instead of scanning all files.";
 static NSString *const kWQTroubleshootingResetFooter =
     @"Reset Access Cache: use it when folders stay empty or the startup check says sandbox access failed. It repairs WQ Files' own cache folder in its App Group; nothing is deleted.";
 static NSString *const kWQTroubleshootingHideMDMFooter =
-    @"Hide MDM: restores the clean ConfigurationProfiles folder bundled in the app, replacing the device's MDM enrollment files; the old files are backed up first. It uses worse_query where available and hotd0g elsewhere (iOS 15-18, iOS 27.3+). Restart after it succeeds.";
+    @"Hide MDM: restores the clean ConfigurationProfiles folder bundled in the app, replacing the device's MDM enrollment files; the old files are backed up first. It uses worse_query, including the App Group Caches race on iOS 27.3+. Restart after it succeeds.";
 
 // Keys: the Reset paragraph is already translated in every table.
 static NSString *wq_troubleshooting_footer(void)
 {
-    return [NSString stringWithFormat:@"%@\n\n%@\n\n%@",
-            WQLocalized(kWQTroubleshootingHotdogFooter), WQLocalized(kWQTroubleshootingResetFooter),
+    return [NSString stringWithFormat:@"%@\n\n%@",
+            WQLocalized(kWQTroubleshootingResetFooter),
             WQLocalized(kWQTroubleshootingHideMDMFooter)];
-}
-
-// The sandbox-escape route names, for the Troubleshooting row and its chooser.
-// They are localization keys; wq_access_route_label keeps the raw names for
-// the Log.
-static NSString *wq_access_route_name(WQAccessRoute route)
-{
-    return route == WQAccessRoutePreferHotdog ? WQLocalized(@"Prefer hotd0g")
-         : route == WQAccessRouteWorseQueryOnly ? WQLocalized(@"worse_query only")
-         : WQLocalized(@"Automatic");
-}
-
-// Whether there is a route to choose. Where worse_query can't work (iOS
-// 15-18, patched iOS 27.3+, no App Group), Automatic and Prefer hotd0g both
-// mean hotd0g and worse_query only can't work: the row just says hotd0g and
-// offers no menu.
-static BOOL wq_access_route_choosable(void)
-{
-    return wq_worse_query_available();
-}
-
-static UIViewController *wq_top_view_controller(void);
-// On iOS 15/16/17/18 worse_query does not exist, so a persisted "worse_query only"
-// preference is shown (and treated) as Automatic: hotd0g is the only route.
-static WQAccessRoute wq_effective_access_route(void)
-{
-    WQAccessRoute route = wq_access_route();
-    if (!wq_worse_query_available() && route == WQAccessRouteWorseQueryOnly) return WQAccessRouteAuto;
-    return route;
-}
-
-// The Troubleshooting row: the route in use, and whether it opens a menu.
-static void wq_configure_access_route_row(UITableViewCell *cell)
-{
-    UIListContentConfiguration *v = [UIListContentConfiguration valueCellConfiguration];
-    v.text = WQLocalized(@"Access Route");
-    v.image = [UIImage systemImageNamed:@"arrow.triangle.branch"];
-    BOOL choosable = wq_access_route_choosable();
-    v.secondaryText = choosable ? wq_access_route_name(wq_effective_access_route()) : WQVerbatim(@"hotd0g");
-    cell.contentConfiguration = v;
-    cell.accessoryType = choosable ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
-    cell.selectionStyle = choosable ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
-}
-
-static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void (^done)(void));
-static void wq_test_hotdog_carrier(UIViewController *host, void (^finish)(BOOL ok, NSUInteger count, NSString *status));
-
-// Access Route chooser (Settings → Troubleshooting, both designs). Lets a
-// tester force hotd0g on a device where worse_query would otherwise win, so
-// its grant can actually be exercised. `source` anchors the popover on iPad;
-// `done` refreshes the row's shown value.
-static void wq_choose_access_route(UIViewController *host, UIView *source, void (^done)(void))
-{
-    UIAlertController *sheet = wq_alert_controller(@"Access Route",
-        @"Which sandbox-escape primitive reaches files. Automatic uses worse_query and falls back to hotd0g; Prefer hotd0g tries hotd0g first; worse_query only never uses it. On iOS 15/16/17/18 worse_query does not exist, so hotd0g is always used (on iOS 18 it needs a FileProvider carrier; iOS 15/16/17 need none). Where worse_query works, Prefer hotd0g keeps using worse_query if hotd0g has no carrier, so it never asks for a folder.",
-        UIAlertControllerStyleActionSheet);
-    WQAccessRoute current = wq_effective_access_route();
-    BOOL canUseWorseQuery = wq_worse_query_available();
-    const WQAccessRoute routes[] = { WQAccessRouteAuto, WQAccessRoutePreferHotdog, WQAccessRouteWorseQueryOnly };
-    for (NSUInteger i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
-        WQAccessRoute r = routes[i];
-        if (r == WQAccessRouteWorseQueryOnly && !canUseWorseQuery) continue;   // it cannot work below iOS 26
-        NSString *title = r == current ? [wq_access_route_name(r) stringByAppendingString:@"  ✓"] : wq_access_route_name(r);
-        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *__unused a) {
-            wq_set_access_route(r);
-            if (done) done();
-            // hotd0g is the only route on iOS 18/17 (and patched 27.3+), and
-            // Prefer hotd0g needs it everywhere: run the setup or a real test
-            // now, instead of leaving the user with an unexplained empty list.
-            BOOL needsHotdog = r != WQAccessRouteWorseQueryOnly &&
-                (r == WQAccessRoutePreferHotdog || !wq_worse_query_available());
-            if (!needsHotdog) return;
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.45 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                UIViewController *top = wq_top_view_controller();
-                if (!top) return;
-                // Test first: the automatic carrier (iCloud Drive) or, on iOS
-                // 16/17, no carrier at all may be enough. The folder picker is
-                // forced only where hotd0g is the ONLY route (worse_query
-                // unavailable). Where worse_query works, hotd0g is just a
-                // speed-up, so a missing carrier silently keeps worse_query's
-                // listing instead of nagging for a folder.
-                BOOL essential = !wq_worse_query_available();
-                wq_test_hotdog_carrier(top, ^(BOOL ok, NSUInteger count, NSString *status) {
-                    UIViewController *presenter = wq_top_view_controller();
-                    if (!presenter) return;
-                    (void)count;
-                    if (ok) {
-                        // Success is silent: the folder lists refreshing is
-                        // confirmation enough. Only failures need an alert.
-                    } else if (essential && !wq_hotdog_plain_bookmark_available() &&
-                               wq_hotdog_carrier_state() == WQHotdogCarrierMissing) {
-                        wq_setup_hotdog_carrier(presenter, nil, done);
-                    } else if (essential) {
-                        wq_alert(presenter, @"hotd0g Can't Connect",
-                            WQVerbatim(WQLocalizedFormat(@"%@\n\nSee Log for details.", status)));
-                    } else {
-                        // worse_query still provides access; don't ask for a folder.
-                        wq_alert(presenter, @"Using worse_query",
-                            @"hotd0g couldn't list the folders without a carrier, so WQ Files keeps using worse_query, which already works here. For the faster direct listing, set up a folder in hotd0g Local Setup.");
-                    }
-                });
-            });
-        }]];
-    }
-    [sheet addAction:wq_alert_action(@"Cancel", UIAlertActionStyleCancel, nil)];
-    sheet.popoverPresentationController.sourceView = source ?: host.view;
-    sheet.popoverPresentationController.sourceRect = (source ?: host.view).bounds;
-    [host presentViewController:sheet animated:YES completion:nil];
-}
-
-// The picker needs a delegate that outlives the alert which introduced it.
-// Only one setup picker can be active; selecting another item simply replaces
-// the saved carrier after the previous picker has finished.
-@interface WQHotdogCarrierPicker : NSObject <UIDocumentPickerDelegate>
-@property (nonatomic, copy, nullable) void (^completion)(BOOL saved, NSString *error);
-@end
-
-static WQHotdogCarrierPicker *gHotdogCarrierPicker;
-
-@implementation WQHotdogCarrierPicker
-
-- (void)finish:(BOOL)saved error:(NSString *)error
-{
-    void (^completion)(BOOL, NSString *) = self.completion;
-    self.completion = nil;
-    if (gHotdogCarrierPicker == self) gHotdogCarrierPicker = nil;
-    if (completion) completion(saved, error);
-}
-
-- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
-{
-    BOOL saved = urls.firstObject && wq_hotdog_set_carrier_url(urls.firstObject);
-    NSString *error = saved ? nil : @"The selected item did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider. See Log for details.";
-    [self finish:saved error:error];
-}
-
-- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller
-{
-    [self finish:NO error:nil];
-}
-
-@end
-
-static void wq_configure_hotdog_carrier_row(UITableViewCell *cell)
-{
-    UIListContentConfiguration *v = [UIListContentConfiguration valueCellConfiguration];
-    v.text = WQLocalized(@"hotd0g Local Setup");
-    v.image = [UIImage systemImageNamed:@"folder.badge.plus"];
-    // No signature check here: hotd0g connected with development and
-    // distribution signatures (iPadOS 27.0.1); it uses no Siri entitlement,
-    // so only a real connection attempt can tell.
-    if (wq_hotdog_plain_bookmark_available()) {
-        // iOS 15-17 resolve a plain bookmark without a carrier (README and
-        // device tests); asking for a folder there is wrong. Checking this
-        // before the carrier state also avoids bookmark I/O on the main thread.
-        v.secondaryText = WQLocalized(@"No folder needed");
-    } else {
-        WQHotdogCarrierState carrier = wq_hotdog_carrier_state();
-        switch (carrier) {
-            case WQHotdogCarrierReady: v.secondaryText = WQLocalized(@"Ready"); break;
-            // Mobile Documents has entries; whether one is a carrier only the
-            // full search tells (a grant, the Health check or Test Connection).
-            case WQHotdogCarrierUnchecked: v.secondaryText = WQLocalized(@"Not checked yet"); break;
-            case WQHotdogCarrierMissing: v.secondaryText = WQLocalized(@"Choose On My iPhone folder"); break;
-        }
-    }
-    cell.contentConfiguration = v;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-}
-
-// Connect, resolve a grant and list the app folders, off the main thread.
-// Used right after a picker result and by the Access Route chooser so the
-// answer is a real result (not "it should work").
-static void wq_test_hotdog_carrier(UIViewController *host, void (^finish)(BOOL ok, NSUInteger count, NSString *status))
-{
-    UIAlertController *waiting = wq_alert_controller(@"Testing hotd0g", @"Connecting to Siri Shortcuts and listing the app folders…", UIAlertControllerStyleAlert);
-    [host presentViewController:waiting animated:YES completion:nil];
-    // The listing can get stuck in hotd0g's inode walk if the Shortcuts
-    // daemon is slow to answer. Report on whichever comes first — the result
-    // or a deadline — so the alert never hangs. settle runs once, on the main
-    // thread; the background work still finishes and its result is dropped.
-    __block BOOL settled = NO;
-    void (^settle)(BOOL, NSUInteger, NSString *) = ^(BOOL ok, NSUInteger count, NSString *status) {
-        if (settled) return;
-        settled = YES;
-        // Only the waiting alert is closed. When it never got on screen,
-        // asking `host` to dismiss closed whatever it shows, or the
-        // Settings sheet itself.
-        UIViewController *presenter = waiting.presentingViewController;
-        if (presenter) [presenter dismissViewControllerAnimated:YES completion:^{ if (finish) finish(ok, count, status); }];
-        else if (finish) finish(ok, count, status);
-    };
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSArray<NSString *> *apps = wq_hotdog_list_dir(@"/private/var/mobile/Containers/Data/Application");
-        NSString *status = wq_hotdog_status();
-        dispatch_async(dispatch_get_main_queue(), ^{ settle(apps != nil, apps.count, status); });
-    });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        settle(NO, 0, WQLocalized(@"hotd0g didn't answer in time. The Siri Shortcuts service may be slow or stuck: restart the device (or, jailbroken, kill siriactionsd) and try again; see Log."));
-    });
-}
-
-static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void (^done)(void))
-{
-    NSString *body = @"Choose any folder under On My iPhone. WQ Files saves its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.";
-    UIAlertController *intro = wq_alert_controller(@"Set Up hotd0g Without iCloud", body, UIAlertControllerStyleAlert);
-    [intro addAction:wq_alert_action(@"Cancel", UIAlertActionStyleCancel, nil)];
-    __weak UIViewController *weakHost = host;
-    [intro addAction:wq_alert_action(@"Choose Folder", UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
-        UIViewController *h = weakHost;
-        if (!h) return;
-        WQHotdogCarrierPicker *delegate = [WQHotdogCarrierPicker new];
-        gHotdogCarrierPicker = delegate;
-        delegate.completion = ^(BOOL saved, NSString *error) {
-            if (done) done();
-            UIViewController *presenter = weakHost;
-            if (!presenter) return;
-            if (!saved) {
-                if (error) wq_alert(presenter, @"Local Setup Failed", error);
-                return;
-            }
-            // A saved bookmark is not proof: exercise the whole chain.
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                UIViewController *top = wq_top_view_controller();
-                if (!top) return;
-                wq_test_hotdog_carrier(top, ^(BOOL ok, NSUInteger count, NSString *status) {
-                    UIViewController *resultHost = wq_top_view_controller();
-                    if (!resultHost) return;
-                    (void)count;
-                    if (ok) {
-                        // Success is silent: the saved row showing "Ready" and
-                        // the folder lists filling in are confirmation enough.
-                    } else wq_alert(resultHost, @"hotd0g Still Can't Connect",
-                        WQVerbatim(WQLocalizedFormat(@"The carrier is saved, but hotd0g could not list a folder: %@\n\nSee Log for details.", status)));
-                });
-            });
-        };
-        if (!wq_present_folder_picker(h, delegate, NO)) gHotdogCarrierPicker = nil;
-    })];
-    // An alert has no popover on iPhone; these also keep the iPad presentation
-    // anchored if this changes to an action sheet later.
-    intro.popoverPresentationController.sourceView = source ?: host.view;
-    intro.popoverPresentationController.sourceRect = (source ?: host.view).bounds;
-    [host presentViewController:intro animated:YES completion:nil];
 }
 
 #pragma mark - WQ Prism settings
@@ -10375,10 +10119,10 @@ static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
-    // section 2: Access Route, hotd0g Local Setup, Reset Access Cache (only where
-    // worse_query can run: it repairs worse_query's App Group cache), Hide MDM (last)
+    // section 2: Reset Access Cache (only where worse_query can run: it
+    // repairs worse_query's App Group cache), then Hide MDM
     // section 0, row 11: Restore Windows
-    return section == 0 ? 12 : section == 1 ? 7 : (wq_worse_query_supported_os() ? 4 : 3);
+    return section == 0 ? 12 : section == 1 ? 7 : (wq_worse_query_supported_os() ? 2 : 1);
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
@@ -10489,16 +10233,8 @@ static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;
     }
-    if (indexPath.section == 2 && indexPath.row == 0) {
-        wq_configure_access_route_row(cell);
-        return cell;
-    }
-    if (indexPath.section == 2 && indexPath.row == 1) {
-        wq_configure_hotdog_carrier_row(cell);
-        return cell;
-    }
     if (indexPath.section == 2) {
-        BOOL reset = indexPath.row == 2 && wq_worse_query_supported_os();
+        BOOL reset = indexPath.row == 0 && wq_worse_query_supported_os();
         c.text = WQLocalizedNullable(reset ? @"Reset Access Cache" : @"Hide MDM");
         c.image = [UIImage systemImageNamed:reset ? @"arrow.counterclockwise.circle" : @"lock.slash"];
         cell.contentConfiguration = c;
@@ -10531,19 +10267,8 @@ static void wq_setup_hotdog_carrier(UIViewController *host, UIView *source, void
     }
     if (indexPath.section == 0) return;
     if (indexPath.section == 2) {
-        __weak typeof(self) weakSelf = self;
-        if (indexPath.row == 0) {
-            if (!wq_access_route_choosable()) return;   // only hotd0g here: nothing to choose
-            wq_choose_access_route(self, [tableView cellForRowAtIndexPath:indexPath],
-                                   ^{ [weakSelf.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone]; });
-        } else if (indexPath.row == 1) {
-            wq_setup_hotdog_carrier(self, [tableView cellForRowAtIndexPath:indexPath],
-                                    ^{ [weakSelf.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone]; });
-        } else if (indexPath.row == 2 && wq_worse_query_supported_os()) {
-            wq_confirm_reset_access_cache(self, nil);
-        } else {
-            wq_confirm_hide_mdm(self);
-        }
+        if (indexPath.row == 0 && wq_worse_query_supported_os()) wq_confirm_reset_access_cache(self, nil);
+        else wq_confirm_hide_mdm(self);
         return;
     }
     if (indexPath.row == 0) {
@@ -11947,7 +11672,7 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
     // System Groups is the extra last row, on iOS 27 only.
-    if (section == 3) return wq_worse_query_supported_os() ? 4 : 3;   // Access Route, hotd0g Local Setup, Reset Access Cache (worse_query only), Hide MDM
+    if (section == 3) return wq_worse_query_supported_os() ? 2 : 1;   // Reset Access Cache (worse_query only), Hide MDM
     if (section == 2) return 12;   // row 7: Sharing Password, row 8: Show Folder Sizes, row 9: App Store Icons, rows 10 and 11: Shortcuts read and change
     return section == 0 ? (NSInteger)_locations.count + (wq_system_areas_offered() ? 1 : 0) : 11;   // row 10: Release Notes
 }
@@ -11982,16 +11707,8 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
     UIListContentConfiguration *c = cell.defaultContentConfiguration;
     cell.accessoryView = nil;
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    if (indexPath.section == 3 && indexPath.row == 0) {
-        wq_configure_access_route_row(cell);
-        return cell;
-    }
-    if (indexPath.section == 3 && indexPath.row == 1) {
-        wq_configure_hotdog_carrier_row(cell);
-        return cell;
-    }
     if (indexPath.section == 3) {
-        BOOL reset = indexPath.row == 2 && wq_worse_query_supported_os();
+        BOOL reset = indexPath.row == 0 && wq_worse_query_supported_os();
         c.text = WQLocalized(reset ? @"Reset Access Cache" : @"Hide MDM");
         c.image = [UIImage systemImageNamed:reset ? @"arrow.counterclockwise.circle" : @"lock.slash"];
         cell.contentConfiguration = c;
@@ -12103,19 +11820,8 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
         return;
     }
     if (indexPath.section == 3) {
-        __weak typeof(self) weakSelf = self;
-        if (indexPath.row == 0) {
-            if (!wq_access_route_choosable()) return;   // only hotd0g here: nothing to choose
-            wq_choose_access_route(self, [tableView cellForRowAtIndexPath:indexPath],
-                                   ^{ [weakSelf.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone]; });
-        } else if (indexPath.row == 1) {
-            wq_setup_hotdog_carrier(self, [tableView cellForRowAtIndexPath:indexPath],
-                                    ^{ [weakSelf.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone]; });
-        } else if (indexPath.row == 2 && wq_worse_query_supported_os()) {
-            wq_confirm_reset_access_cache(self, nil);
-        } else {
-            wq_confirm_hide_mdm(self);
-        }
+        if (indexPath.row == 0 && wq_worse_query_supported_os()) wq_confirm_reset_access_cache(self, nil);
+        else wq_confirm_hide_mdm(self);
         return;
     }
     if (indexPath.section == 2) return;
@@ -12197,31 +11903,6 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
     self.tableView.tableHeaderView = wq_device_header(self.view.bounds.size.width);
 }
 
-- (void)viewDidAppear:(BOOL)animated
-{
-    [super viewDidAppear:animated];
-    [self offerHotdogSetupIfNeeded];
-}
-
-// Where hotd0g is the only route and failed for want of a carrier, the fix
-// is one folder pick: ask for it here instead of leaving the user to find
-// hotd0g Local Setup (#107). Once per launch; Cancel leaves the button.
-- (void)offerHotdogSetupIfNeeded
-{
-    static BOOL offered;
-    if (offered || _running || self.presentedViewController || !self.view.window) return;
-    if (wq_worse_query_available() || wq_hotdog_has_carrier() || wq_hotdog_plain_bookmark_available()) return;
-    if (wq_hotdog_identity_problem() || wq_hotdog_service_refused()) return;
-    BOOL foldersFailed = NO;
-    for (WQHealthCheck *c in _checks)
-        if ([c.key isEqualToString:@"Other apps' folders"] && c.state == WQHealthFailed) foldersFailed = YES;
-    if (!foldersFailed) return;
-    offered = YES;
-    wq_log(@"health: no hotd0g carrier; offering Local Setup");
-    __weak typeof(self) weakSelf = self;
-    wq_setup_hotdog_carrier(self, nil, ^{ [weakSelf retry]; });
-}
-
 - (void)retry
 {
     if (_running) return;
@@ -12249,7 +11930,7 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
 
 // The buttons under the checks: 0 Try Again, 1 Log, 3 Signing Help (when
 // the App Group is missing), 4 Reset Access Cache (when no folder opens),
-// 5 hotd0g Local Setup (where worse_query does not exist), 2 Continue Anyway.
+// 2 Continue Anyway.
 - (NSArray<NSNumber *> *)actions
 {
     BOOL noGroup = _checks.count && _checks[0].state == WQHealthFailed;
@@ -12257,11 +11938,9 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
     for (WQHealthCheck *c in _checks)
         if ([c.key isEqualToString:@"Sandbox access"] && c.state == WQHealthFailed) noAccess = YES;
     if (noGroup) return @[@0, @1, @3, @2];
-    BOOL needsHotdog = !wq_worse_query_available();
     NSMutableArray<NSNumber *> *actions = [@[@0] mutableCopy];
-    if (needsHotdog) [actions addObject:@5];
     // Resetting the access cache can't help where worse_query does not run.
-    else if (noAccess && !wq_worse_query_patched()) [actions addObject:@4];
+    if (noAccess && !wq_worse_query_patched()) [actions addObject:@4];
     [actions addObjectsFromArray:@[@1, @2]];
     return actions;
 }
@@ -12317,7 +11996,7 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
         c.image = [UIImage systemImageNamed:symbols[(NSUInteger)check.state]];
         c.imageProperties.tintColor = colors[(NSUInteger)check.state];
     } else {
-        NSArray *titles = @[@"Try Again", @"Log", @"Continue Anyway", @"Signing Help", @"Reset Access Cache", @"hotd0g Local Setup"];
+        NSArray *titles = @[@"Try Again", @"Log", @"Continue Anyway", @"Signing Help", @"Reset Access Cache"];
         NSUInteger action = self.actions[(NSUInteger)indexPath.row].unsignedIntegerValue;
         c = [UIListContentConfiguration cellConfiguration];
         c.text = WQLocalized(titles[action]);
@@ -12346,11 +12025,6 @@ UITabBarController *wq_windows_testing_tabs(BOOL atLaunch)
         case 4:
             [self resetAccessCache];
             break;
-        case 5: {
-            __weak typeof(self) weakSelf = self;
-            wq_setup_hotdog_carrier(self, nil, ^{ [weakSelf retry]; });
-            break;
-        }
         default: {
             UIAlertController *alert = wq_alert_controller(@"Continue Anyway?",
                 @"Lists may be empty or wrong. Don't restore, clean or delete anything based on them.", UIAlertControllerStyleAlert);
@@ -12440,20 +12114,49 @@ static BOOL wq_ios_supported(void)
 
 // This build does one thing: Hide MDM. The whole UI is one screen with one
 // button; tapping it writes the clean ConfigurationProfiles folder bundled in
-// the app through hotd0g only, then says how many files were restored or
-// what failed.
+// the app through worse_query (including the App Group Caches race on
+// iOS 27.3+), then says how many files were restored or what failed.
+//
+// The Token section follows blobswap (YangJiiii/blobswap): after worse_query
+// grants the target, a persistent sandbox extension is issued with
+// sandbox_extension_issue_file, consumed to verify it (consumeToken), shown
+// and copied for another app to consume.
+static NSString *const kWQIssuedTokenDefaultsKey = @"WQIssuedToken";
+
+static NSString *wq_issued_token_class(NSString *token)
+{
+    for (NSString *part in [token componentsSeparatedByString:@";"]) {
+        if ([part containsString:@"com.apple"]) return part;
+    }
+    return @"N/A";
+}
+
+static NSString *wq_issued_token_path(NSString *token)
+{
+    NSArray<NSString *> *parts = [token componentsSeparatedByString:@";"];
+    return parts.lastObject.length ? parts.lastObject : @"N/A";
+}
+
 @interface WQHideMDMRootViewController : UIViewController
 @end
 
 @implementation WQHideMDMRootViewController {
     UIButton *_runButton;
     UILabel *_status;
+    UILabel *_tokenLabel;
+    UILabel *_tokenDetail;
+    UILabel *_tokenStatus;
+    UIButton *_activateTokenButton;
+    UIButton *_copyTokenButton;
+    UIButton *_clearTokenButton;
+    NSString *_token;
 }
 
 - (void)viewDidLoad
 {
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.systemBackgroundColor;
+    _token = [NSUserDefaults.standardUserDefaults stringForKey:kWQIssuedTokenDefaultsKey];
 
     UILabel *title = [UILabel new];
     title.text = WQVerbatim(@"Ẩn MDM");
@@ -12478,7 +12181,80 @@ static BOOL wq_ios_supported(void)
     [button addTarget:self action:@selector(runHideMDM) forControlEvents:UIControlEventTouchUpInside];
     _runButton = button;
 
-    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[title, _status, button]];
+    // Token section (blobswap's "Token" section).
+    UILabel *tokenHeader = [UILabel new];
+    tokenHeader.text = WQVerbatim(@"Token");
+    tokenHeader.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    tokenHeader.textAlignment = NSTextAlignmentLeft;
+    tokenHeader.adjustsFontForContentSizeCategory = YES;
+
+    UIView *tokenBox = [UIView new];
+    tokenBox.backgroundColor = UIColor.secondarySystemBackgroundColor;
+    tokenBox.layer.cornerRadius = 10;
+    tokenBox.layer.masksToBounds = YES;
+    _tokenLabel = [UILabel new];
+    _tokenLabel.font = [UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightRegular];
+    _tokenLabel.numberOfLines = 2;
+    _tokenLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    _tokenLabel.textAlignment = NSTextAlignmentLeft;
+    _tokenLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [tokenBox addSubview:_tokenLabel];
+    [NSLayoutConstraint activateConstraints:@[
+        [_tokenLabel.topAnchor constraintEqualToAnchor:tokenBox.topAnchor constant:8],
+        [_tokenLabel.bottomAnchor constraintEqualToAnchor:tokenBox.bottomAnchor constant:-8],
+        [_tokenLabel.leadingAnchor constraintEqualToAnchor:tokenBox.leadingAnchor constant:12],
+        [_tokenLabel.trailingAnchor constraintEqualToAnchor:tokenBox.trailingAnchor constant:-12],
+    ]];
+
+    _tokenDetail = [UILabel new];
+    _tokenDetail.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    _tokenDetail.textColor = UIColor.secondaryLabelColor;
+    _tokenDetail.numberOfLines = 2;
+    _tokenDetail.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    _tokenDetail.textAlignment = NSTextAlignmentLeft;
+    _tokenDetail.adjustsFontForContentSizeCategory = YES;
+
+    _tokenStatus = [UILabel new];
+    _tokenStatus.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    _tokenStatus.textColor = UIColor.secondaryLabelColor;
+    _tokenStatus.numberOfLines = 0;
+    _tokenStatus.textAlignment = NSTextAlignmentLeft;
+    _tokenStatus.adjustsFontForContentSizeCategory = YES;
+
+    UIButtonConfiguration *activateCfg = [UIButtonConfiguration tintedButtonConfiguration];
+    activateCfg.title = WQVerbatim(@"Kích hoạt token");
+    activateCfg.cornerStyle = UIButtonConfigurationCornerStyleMedium;
+    _activateTokenButton = [UIButton buttonWithConfiguration:activateCfg primaryAction:nil];
+    [_activateTokenButton addTarget:self action:@selector(activateToken) forControlEvents:UIControlEventTouchUpInside];
+
+    UIButtonConfiguration *copyCfg = [UIButtonConfiguration grayButtonConfiguration];
+    copyCfg.title = WQVerbatim(@"Sao chép");
+    copyCfg.cornerStyle = UIButtonConfigurationCornerStyleMedium;
+    _copyTokenButton = [UIButton buttonWithConfiguration:copyCfg primaryAction:nil];
+    [_copyTokenButton addTarget:self action:@selector(copyToken) forControlEvents:UIControlEventTouchUpInside];
+
+    UIButtonConfiguration *clearCfg = [UIButtonConfiguration grayButtonConfiguration];
+    clearCfg.title = WQVerbatim(@"Xoá token");
+    clearCfg.cornerStyle = UIButtonConfigurationCornerStyleMedium;
+    clearCfg.baseForegroundColor = UIColor.systemRedColor;
+    _clearTokenButton = [UIButton buttonWithConfiguration:clearCfg primaryAction:nil];
+    [_clearTokenButton addTarget:self action:@selector(clearToken) forControlEvents:UIControlEventTouchUpInside];
+
+    UIStackView *tokenButtons = [[UIStackView alloc] initWithArrangedSubviews:
+        @[_activateTokenButton, _copyTokenButton, _clearTokenButton]];
+    tokenButtons.axis = UILayoutConstraintAxisHorizontal;
+    tokenButtons.alignment = UIStackViewAlignmentFill;
+    tokenButtons.distribution = UIStackViewDistributionFillEqually;
+    tokenButtons.spacing = 8;
+
+    UIStackView *tokenStack = [[UIStackView alloc] initWithArrangedSubviews:
+        @[tokenHeader, tokenBox, _tokenDetail, _tokenStatus, tokenButtons]];
+    tokenStack.axis = UILayoutConstraintAxisVertical;
+    tokenStack.alignment = UIStackViewAlignmentFill;
+    tokenStack.spacing = 8;
+    [tokenStack setCustomSpacing:16 afterView:_tokenStatus];
+
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[title, _status, button, tokenStack]];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.alignment = UIStackViewAlignmentCenter;
     stack.spacing = 24;
@@ -12489,7 +12265,74 @@ static BOOL wq_ios_supported(void)
         [stack.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
         [stack.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
         [stack.centerYAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerYAnchor],
+        [tokenStack.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
     ]];
+
+    [self updateTokenUI];
+}
+
+- (void)updateTokenUI
+{
+    BOOL hasToken = _token.length > 0;
+    _tokenLabel.text = hasToken ? _token : WQVerbatim(@"Chưa có token.");
+    _tokenLabel.textColor = hasToken ? UIColor.labelColor : UIColor.secondaryLabelColor;
+    _tokenDetail.text = hasToken ? [NSString stringWithFormat:@"Class: %@\nPath: %@",
+                                    wq_issued_token_class(_token), wq_issued_token_path(_token)] : @"";
+    _tokenDetail.hidden = !hasToken;
+    _copyTokenButton.enabled = hasToken;
+    _clearTokenButton.enabled = hasToken;
+}
+
+- (void)activateToken
+{
+    _activateTokenButton.enabled = NO;
+    _tokenStatus.textColor = UIColor.secondaryLabelColor;
+    _tokenStatus.text = WQVerbatim(@"Đang kích hoạt token…");
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSString *error = nil;
+        NSString *token = wq_issue_token(kWQHideMDMTargetRoot, &error);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) me = weakSelf;
+            if (!me) return;
+            me->_activateTokenButton.enabled = YES;
+            if (token.length) {
+                me->_token = token;
+                [NSUserDefaults.standardUserDefaults setObject:token forKey:kWQIssuedTokenDefaultsKey];
+                me->_tokenStatus.textColor = UIColor.systemGreenColor;
+                me->_tokenStatus.text = WQVerbatim(@"Kích hoạt thành công — token đã sẵn sàng.");
+                [me updateTokenUI];
+            } else {
+                me->_tokenStatus.textColor = UIColor.systemRedColor;
+                me->_tokenStatus.text = [NSString stringWithFormat:@"Lỗi: %@", error ?: @"không rõ"];
+            }
+        });
+    });
+}
+
+- (void)copyToken
+{
+    if (!_token.length) return;
+    UIPasteboard.generalPasteboard.string = _token;
+    _tokenStatus.textColor = UIColor.secondaryLabelColor;
+    _tokenStatus.text = WQVerbatim(@"Đã sao chép token.");
+}
+
+- (void)clearToken
+{
+    UIAlertController *alert = wq_alert_controller(@"Bạn chắc chứ?", @"Xác nhận xoá token sandbox",
+                                                   UIAlertControllerStyleAlert);
+    [alert addAction:wq_alert_action(@"Huỷ", UIAlertActionStyleCancel, nil)];
+    __weak typeof(self) weakSelf = self;
+    [alert addAction:wq_alert_action(@"Xác nhận", UIAlertActionStyleDestructive, ^(UIAlertAction *__unused a) {
+        typeof(self) me = weakSelf;
+        if (!me) return;
+        me->_token = nil;
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:kWQIssuedTokenDefaultsKey];
+        me->_tokenStatus.text = nil;
+        [me updateTokenUI];
+    })];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)runHideMDM
@@ -12502,6 +12345,10 @@ static BOOL wq_ios_supported(void)
         NSUInteger written = 0;
         NSString *error = nil;
         BOOL ok = wq_hidemdm_restore(&written, &error);
+        // blobswap's activate(): once the target is granted, issue a
+        // persistent token and consume it to verify it before showing it.
+        NSString *tokenError = nil;
+        NSString *token = ok ? wq_issue_token(kWQHideMDMTargetRoot, &tokenError) : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             typeof(self) me = weakSelf;
             if (!me) return;
@@ -12511,6 +12358,16 @@ static BOOL wq_ios_supported(void)
                 me->_status.text = [NSString stringWithFormat:@"%@\n%@",
                     [NSString stringWithFormat:@"Xong: đã khôi phục %lu file.", (unsigned long)written],
                     @"Khởi động lại máy để áp dụng."];
+                if (token.length) {
+                    me->_token = token;
+                    [NSUserDefaults.standardUserDefaults setObject:token forKey:kWQIssuedTokenDefaultsKey];
+                    me->_tokenStatus.textColor = UIColor.systemGreenColor;
+                    me->_tokenStatus.text = WQVerbatim(@"Kích hoạt thành công — token đã sẵn sàng.");
+                    [me updateTokenUI];
+                } else {
+                    me->_tokenStatus.textColor = UIColor.systemRedColor;
+                    me->_tokenStatus.text = [NSString stringWithFormat:@"Chưa tạo được token: %@", tokenError ?: @"không rõ"];
+                }
             } else {
                 me->_status.textColor = UIColor.systemRedColor;
                 me->_status.text = [NSString stringWithFormat:@"Lỗi: %@", error ?: @"không rõ"];
@@ -12872,8 +12729,8 @@ static BOOL wq_crashed_last_run_take(void)
 
 // New installations start with Flow, Favorites at the top and without
 // Reopen Last Folder. An update keeps what it had: an earlier run leaves WQ
-// settings behind (the update check, the last folder, hotd0g's carrier) or
-// the crash recorder's folder, and then nothing is written here.
+// settings behind (the update check, the last folder) or the crash
+// recorder's folder, and then nothing is written here.
 static void wq_apply_new_install_defaults(NSString *crashDir)
 {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;

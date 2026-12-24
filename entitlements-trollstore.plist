@@ -3,9 +3,8 @@
 <plist version="1.0">
 <dict>
 	<!-- TrollStore build only (WQ_ENTITLEMENTS=entitlements-trollstore.plist).
-	     TrollStore keeps the IPA's own entitlements, and on iOS 16 siriactionsd
-	     (hotd0g) refuses a caller without application-identifier. Signers with
-	     a profile get the portable entitlements.plist instead (e58c4a3). -->
+	     TrollStore keeps the IPA's own entitlements. Signers with a profile
+	     get the portable entitlements.plist instead (e58c4a3). -->
 	<key>application-identifier</key>
 	<string>WQFILES000.cz.kolbi.wqfiles</string>
 	<key>com.apple.security.application-groups</key>

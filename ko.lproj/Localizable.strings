@@ -1321,49 +1321,19 @@
 "Excluded apps don't appear in Apps or the Cache Cleaner, and Clean All App Caches in Shortcuts skips them. Clean App Caches still cleans an app you name. Tap an app or swipe it to include it again." = "제외된 앱은 앱과 캐시 클리너에 나타나지 않으며, 단축어의 '모든 앱 캐시 비우기'도 이를 건너뜁니다. '앱 캐시 정리'은(는) 지정한 앱을 계속 정리합니다. 앱을 탭하거나 스와이프하면 다시 포함됩니다.";
 "No excluded apps. To leave an app out of Apps and the Cache Cleaner, touch and hold it there and choose Exclude." = "제외된 앱이 없습니다. 앱과 캐시 정리기에서 앱을 빼려면 해당 앱을 길게 누른 다음 제외를 선택하세요.";
 
-/* hotd0g */
-"Apps aren't listed: on this iOS version hotd0g is the only access route and it couldn't list them (%@). Use Settings → Troubleshooting → hotd0g Local Setup, and see Log." = "앱이 나열되지 않음: 이 iOS 버전에서는 hotd0g가 유일한 접근 경로인데 앱을 나열하지 못했습니다(%@). 설정 → 문제 해결 → hotd0g 로컬 설정을 사용하고 로그를 확인하십시오.";
-"Missing, so worse_query can't run: WQ Files uses hotd0g instead, which doesn't use the App Group." = "없음, 따라서 worse_query를 실행할 수 없음: WQ Files는 대신 hotd0g를 사용하며, hotd0g는 App Group을 사용하지 않습니다.";
-"Not needed: on this iOS version WQ Files uses hotd0g, which doesn't use the App Group." = "필요 없음: 이 iOS 버전에서 WQ Files는 App Group을 사용하지 않는 hotd0g를 사용합니다.";
-"The Siri Shortcuts service, which hotd0g goes through, isn't answering: it isn't running or got stuck (for example after many folders were opened). Restart the device, then open WQ Files again. On a jailbroken device, killing siriactionsd (for example with CocoaTop) does the same: it starts again on the next connection." = "hotd0g가 거치는 Siri 단축어 서비스가 응답하지 않습니다. 실행 중이 아니거나 멈췄습니다(예: 많은 폴더를 연 후). 기기를 재시동한 다음 WQ Files를 다시 여십시오. 탈옥된 기기에서는 siriactionsd를 종료해도(예: CocoaTop으로) 같은 효과가 있으며, 다음 연결 시 다시 시작됩니다.";
-"hotd0g is the only access route on this iOS version and couldn't list them: %@. Open Settings → Troubleshooting → hotd0g Local Setup, and see Log." = "이 iOS 버전에서는 hotd0g가 유일한 접근 경로인데 이를 나열하지 못했습니다: %@. 설정 → 문제 해결 → hotd0g 로컬 설정을 열고 로그를 확인하십시오.";
-"None of %lu sampled app folders could be opened. Apple patched worse_query in iOS 27.3 beta 2, so this build (%@) uses hotd0g, which couldn't open them either. Restart the device and try again; if it stays like this, send the Log." = "샘플링한 앱 폴더 %lu개 중 어느 것도 열 수 없었습니다. Apple이 iOS 27.3 beta 2에서 worse_query를 패치했기 때문에 이 빌드(%@)는 hotd0g를 사용하지만, hotd0g도 열지 못했습니다. 기기를 재시동하고 다시 시도하십시오. 계속 이 상태이면 로그를 보내십시오.";
-"iOS %@ through hotd0g (experimental)." = "iOS %@, hotd0g 사용(실험적).";
-"iOS %@ (%@): Apple patched worse_query in iOS 27.3 beta 2, so WQ Files uses hotd0g here." = "iOS %@(%@): Apple이 iOS 27.3 beta 2에서 worse_query를 패치했기 때문에 여기서는 WQ Files가 hotd0g를 사용합니다.";
-"The Siri Shortcuts service, which hotd0g goes through, only answers apps it can identify, and WQ Files' signature has neither an application-identifier nor a signing identifier. Sign WQ Files again with another tool." = "hotd0g가 거치는 Siri 단축어 서비스는 식별할 수 있는 앱에만 응답하는데, WQ Files의 서명에는 application-identifier도 서명 식별자도 없습니다. 다른 도구로 WQ Files에 다시 서명하십시오.";
-"The Siri Shortcuts service, which hotd0g goes through, only answers installed apps. Signulous signed WQ Files as \"%@\" but installed it as \"%@\". Sign it again in Signulous with Match provisioning identifier turned on (iOS installs it as a new app, so export your backups first)." = "hotd0g가 거치는 Siri 단축어 서비스는 설치된 앱에만 응답합니다. Signulous가 WQ Files를 “%@”(으)로 서명했지만 “%@”(으)로 설치했습니다. Signulous에서 “Match provisioning identifier”를 켜고 다시 서명하십시오(iOS가 새 앱으로 설치하므로 먼저 백업을 내보내십시오).";
-"The Siri Shortcuts service, which hotd0g goes through, only answers installed apps. It identifies WQ Files by its signature as \"%@\", but WQ Files is installed as \"%@\". Sign WQ Files again so that the application-identifier matches the bundle ID (some signers change one but not the other)." = "hotd0g가 거치는 Siri 단축어 서비스는 설치된 앱에만 응답합니다. 이 서비스는 서명에 따라 WQ Files를 “%@”(으)로 식별하지만, WQ Files는 “%@”(으)로 설치되어 있습니다. application-identifier가 번들 ID와 일치하도록 WQ Files에 다시 서명하십시오(일부 서명 도구는 둘 중 하나만 변경합니다).";
-"The Siri Shortcuts service, which hotd0g goes through, cut WQ Files off, and this install's signature has no application-identifier, which the service needs at least on iOS 16 and 17 (TrollStore keeps the IPA's own entitlements, and WQFiles.ipa has none). Install WQFiles-trollstore.tipa from the release with TrollStore; your data stays." = "hotd0g가 거치는 Siri 단축어 서비스가 WQ Files와의 연결을 끊었으며, 이 설치의 서명에는 이 서비스가 적어도 iOS 16 및 17에서 필요로 하는 application-identifier가 없습니다(TrollStore는 IPA 자체의 인타이틀먼트를 유지하며, WQFiles.ipa에는 없습니다). 릴리스의 WQFiles-trollstore.tipa를 TrollStore로 설치하십시오. 데이터는 유지됩니다.";
-"The Siri Shortcuts service, which hotd0g goes through, only answers apps iOS has registered, and iOS has no record of WQ Files (%@) yet. Restart the device; on a jailbroken device, uicache registers it too." = "hotd0g가 거치는 Siri 단축어 서비스는 iOS에 등록된 앱에만 응답하는데, iOS에는 아직 WQ Files(%@)에 대한 기록이 없습니다. 기기를 재시동하십시오. 탈옥된 기기에서는 uicache로도 등록할 수 있습니다.";
-"With hotd0g, WQ Files reaches app, extension, daemon and App Group data and Media under /var/mobile. On iOS 18 and earlier, Library (/var/mobile/Library) is refused. System Data, System Groups and other folders under /var/containers can't be reached." = "hotd0g를 사용하면 WQ Files는 /var/mobile 아래의 앱, 확장 프로그램, 데몬 및 App Group 데이터와 Media에 접근할 수 있습니다. iOS 18 이하에서는 Library(/var/mobile/Library) 접근이 거부됩니다. 시스템 데이터, 시스템 그룹 및 /var/containers 아래의 기타 폴더에는 접근할 수 없습니다.";
-"The Siri Shortcuts service, which hotd0g goes through, isn't answering. Restart the device, then open WQ Files again. On a jailbroken device, killing siriactionsd (for example with CocoaTop) does the same: it starts again on the next connection." = "hotd0g가 거치는 Siri 단축어 서비스가 응답하지 않습니다. 기기를 재시동한 다음 WQ Files를 다시 여십시오. 탈옥된 기기에서는 siriactionsd를 종료해도(예: CocoaTop으로) 같은 효과가 있으며, 다음 연결 시 다시 시작됩니다.";
-"Sandbox escapes: worse_query by @forcequitOS and hotd0g by @lost_fnm" = "샌드박스 탈출: worse_query(@forcequitOS) 및 hotd0g(@lost_fnm)";
-"Prefer hotd0g" = "hotd0g 우선";
 "worse_query only" = "worse_query만";
 "Automatic" = "자동";
-"hotd0g Local Setup" = "hotd0g 로컬 설정";
 "Ready" = "준비됨";
 "Not checked yet" = "아직 확인되지 않음";
 "Choose On My iPhone folder" = "‘나의 iPhone’ 폴더 선택";
-"hotd0g didn't answer in time. The Siri Shortcuts service may be slow or stuck: restart the device (or, jailbroken, kill siriactionsd) and try again; see Log." = "hotd0g가 제때 응답하지 않았습니다. Siri 단축어 서비스가 느리거나 멈췄을 수 있습니다. 기기를 재시동하고(탈옥된 경우 siriactionsd를 종료하고) 다시 시도하십시오. 로그를 참조하십시오.";
 "Access Route" = "접근 경로";
 
-/* hotd0g dialogs, restore errors and UI labels */
-"Which sandbox-escape primitive reaches files. Automatic uses worse_query and falls back to hotd0g; Prefer hotd0g tries hotd0g first; worse_query only never uses it. On iOS 15/16/17/18 worse_query does not exist, so hotd0g is always used (on iOS 18 it needs a FileProvider carrier; iOS 15/16/17 need none). Where worse_query works, Prefer hotd0g keeps using worse_query if hotd0g has no carrier, so it never asks for a folder." = "파일에 접근하는 샌드박스 탈출 방식을 선택합니다. 자동은 worse_query를 사용하고 실패하면 hotd0g로 대체합니다. hotd0g 우선은 hotd0g를 먼저 시도합니다. worse_query만은 이를 사용하지 않습니다. iOS 15/16/17/18에는 worse_query가 없으므로 항상 hotd0g가 사용됩니다(iOS 18에서는 FileProvider 캐리어가 필요하고 iOS 15/16/17에서는 필요하지 않음). worse_query가 동작하는 환경에서는 hotd0g에 캐리어가 없으면 hotd0g 우선이 계속 worse_query를 사용하므로 폴더를 요청하지 않습니다.";
-"hotd0g Can't Connect" = "hotd0g 연결할 수 없음";
 "%@\n\nSee Log for details." = "%@\n\n자세한 내용은 Log를 참조하세요.";
 "Using worse_query" = "worse_query 사용 중";
-"hotd0g couldn't list the folders without a carrier, so WQ Files keeps using worse_query, which already works here. For the faster direct listing, set up a folder in hotd0g Local Setup." = "hotd0g가 캐리어 없이 폴더를 나열할 수 없어 WQ Files는 여기서 이미 동작하는 worse_query를 계속 사용합니다. 더 빠른 직접 나열을 원하면 hotd0g 로컬 설정에서 폴더를 설정하세요.";
-"Testing hotd0g" = "hotd0g 테스트 중";
 "Connecting to Siri Shortcuts and listing the app folders…" = "Siri Shortcuts에 연결하고 앱 폴더를 나열하는 중…";
-"Set Up hotd0g Without iCloud" = "iCloud 없이 hotd0g 설정";
-"Choose any folder under On My iPhone. WQ Files saves its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working." = "‘나의 iPhone’ 아래에서 아무 폴더나 선택하세요. WQ Files는 hotd0g용 FileProvider 북마크를 저장합니다. 폴더 자체는 읽거나 복사하거나 변경하지 않습니다. 저장된 북마크가 작동하지 않을 때만 다시 이 작업을 하면 됩니다.";
 "Choose Folder" = "폴더 선택";
 "Local Setup Failed" = "로컬 설정 실패";
 "The selected item did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider. See Log for details." = "선택한 항목이 FileProvider 북마크를 제공하지 않았습니다. ‘나의 iPhone’ 또는 다른 파일 제공자 아래에서 폴더를 선택하세요. 자세한 내용은 Log를 참조하세요.";
-"hotd0g Still Can't Connect" = "hotd0g 여전히 연결할 수 없음";
-"The carrier is saved, but hotd0g could not list a folder: %@\n\nSee Log for details." = "캐리어는 저장되었지만 hotd0g가 폴더를 나열하지 못했습니다: %@\n\n자세한 내용은 Log를 참조하세요.";
-"hotd0g Local Setup: on iOS 18 and iOS 27 hotd0g needs a FileProvider bookmark; iOS 15/16/17 need none. With iCloud Drive off, choose a folder under On My iPhone once; the selected folder is not read. Where worse_query already works, this is optional — only for hotd0g's faster direct listing. On iOS 18 and patched iOS 27.3, WQ Files lists app folders through hotd0g instead of scanning all files." = "hotd0g 로컬 설정: iOS 18 및 iOS 27에서 hotd0g에는 FileProvider 북마크가 필요하며 iOS 15/16/17에서는 필요하지 않습니다. iCloud Drive가 꺼져 있으면 ‘나의 iPhone’ 아래에서 폴더를 한 번 선택하세요. 선택한 폴더는 읽지 않습니다. worse_query가 이미 동작하는 환경에서는 이는 선택 사항이며 hotd0g의 더 빠른 직접 나열을 위한 것입니다. iOS 18 및 패치된 iOS 27.3에서 WQ Files는 모든 파일을 스캔하는 대신 hotd0g를 통해 앱 폴더를 나열합니다.";
 "%@. The previous data was put back.%@" = "%@. 이전 데이터가 복원되었습니다.%@";
 "%@, and putting the previous data back also failed (%@). It is in backup %@; see the Log.%@" = "%@, 이전 데이터를 복원하는 것도 실패했습니다(%@). 백업 %@에 있습니다. 로그를 참조하세요.%@";
 "%@ Some selected backups may still exist." = "%@ 선택한 백업 중 일부가 여전히 존재할 수 있습니다.";
@@ -1379,8 +1349,6 @@
 "Flow" = "플로우";
 "Minimal" = "미니멀";
 "WQ Files requires iOS 15 or later." = "WQ Files에는 iOS 15 이상이 필요합니다.";
-"no FileProvider carrier; choose a folder under On My iPhone in hotd0g Local Setup" = "FileProvider 캐리어가 없음. hotd0g 로컬 설정에서 ‘나의 iPhone’ 아래 폴더를 선택하세요";
-"no FileProvider carrier, and the plain bookmark route is refused on this iOS version; choose a folder under On My iPhone in hotd0g Local Setup" = "FileProvider 캐리어가 없고 이 iOS 버전에서는 일반 북마크 경로가 거부됨. hotd0g 로컬 설정에서 ‘나의 iPhone’ 아래 폴더를 선택하세요";
 "failed" = "실패";
 
 /* media errors */

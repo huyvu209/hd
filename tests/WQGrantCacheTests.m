@@ -1,7 +1,6 @@
 // The grant cache and its two locks (review Dec 19): a cached folder never
 // waits behind a slow request, one folder is requested once however many
-// callers ask, a route change during a request keeps its grant out of the
-// cache, and the cache stays within its limit under concurrent grants.
+// callers ask, and the cache stays within its limit under concurrent grants.
 #define WQ_ACCESS_TESTING 1
 #import "../WQAccess.m"
 #include <stdatomic.h>
@@ -41,21 +40,11 @@ int main(void)
         CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
         check(wq_grant(folder(@"cached")) && CFAbsoluteTimeGetCurrent() - start < 0.5,
               @"a cached folder is answered while another request is waiting");
-        start = CFAbsoluteTimeGetCurrent();
-        wq_set_access_route(wq_access_route() == WQAccessRouteAuto ? WQAccessRoutePreferHotdog : WQAccessRouteAuto);
-        check(CFAbsoluteTimeGetCurrent() - start < 0.5 && cached() == 0, @"a route change doesn't wait for a request either");
-        // 2. ...and the request that ran across the route change is asked
-        // again, its first grant released instead of stored.
-        atomic_store(&released, 0);
-        __block _Atomic int slowCalls = 0;
-        wq_test_acquire_hook = ^int64_t(NSString *key) {
-            if ([key hasSuffix:@"/slow"]) atomic_fetch_add(&slowCalls, 1);
-            return atomic_fetch_add(&nextHandle, 1);
-        };
+        // 2. The slow request completes and stores its grant.
         dispatch_semaphore_signal(letSlowFinish);
         dispatch_semaphore_wait(slowDone, DISPATCH_TIME_FOREVER);
-        check(atomic_load(&released) == 1 && atomic_load(&slowCalls) == 1 && cached() == 1,
-              @"a grant from before a route change is released and requested again");
+        check(atomic_load(&released) == 0 && cached() == 2,
+              @"a slow request finishes and stores its grant");
 
         // 3. Many callers for one folder: one request.
         __block _Atomic int sameCalls = 0;

@@ -2,16 +2,17 @@
 //  WQHideMDM.m
 //  WQ Files
 //
-//  See WQHideMDM.h. The heavy lifting (hotd0g grants, in-place writes with
-//  backup, creating files and folders in other apps' areas) is WQAccess's,
-//  so this file only finds the bundled clean copy, unpacks it locally and
-//  copies its files one by one into the ConfigurationProfiles system group.
+//  See WQHideMDM.h. The heavy lifting (worse_query grants, in-place writes
+//  with backup, creating files and folders in other apps' areas) is
+//  WQAccess's, so this file only finds the bundled clean copy, unpacks it
+//  locally and copies its files one by one into the ConfigurationProfiles
+//  system group.
 //
 
 #import "WQHideMDM.h"
 #import "WQAccess.h"
 #import "WQArchive.h"
-#import "WQHotdog.h"
+#import <string.h>
 #import <sys/stat.h>
 
 NSString *const kWQHideMDMTargetRoot =
@@ -84,13 +85,13 @@ BOOL wq_hidemdm_restore(NSUInteger *written, NSString **errorText)
             failure = @"ConfigurationProfiles.zip has no ConfigurationProfiles folder";
         } else if (!wq_grant_read_write(kWQHideMDMTargetRoot)) {
             failure = [NSString stringWithFormat:
-                       @"hotd0g did not grant access to ConfigurationProfiles (%@)",
-                       wq_hotdog_status() ?: @"unknown"];
+                       @"could not grant access to ConfigurationProfiles (%s)",
+                       strerror(errno)];
             wq_log(@"hidemdm: %@", failure);
         } else {
-            // hotd0g_wq.py's cfg_push writability check: probe the folder with
-            // a real create/remove instead of trusting the token class. This
-            // also catches a read-only token before the first file fails EPERM.
+            // Writability check: probe the folder with a real create/remove
+            // instead of trusting the token class. This also catches a
+            // read-only token before the first file fails EPERM.
             NSString *probe = [kWQHideMDMTargetRoot stringByAppendingPathComponent:
                                [NSString stringWithFormat:@".wq_cfg_write_probe_%d", getpid()]];
             int probeFD = open(probe.fileSystemRepresentation,

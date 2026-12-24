@@ -70,21 +70,8 @@ for action in ("copy", "move"):
         raise AssertionError(f"Shortcuts {action} must check Allow Shortcuts to Read Files twice")
 access = (ROOT / "WQAccess.m").read_text()
 cache = (ROOT / "WQCache.m").read_text()
-# This build is hotd0g only: wq_grant never falls back to worse_query.
-require(access, "if (!wq_hotdog_supports(candidate)) continue;",
-        "wq_grant uses hotd0g only for every candidate")
-require(access, "int64_t handle = wq_hotdog_token_ex(candidate, &readWrite);",
-        "wq_grant asks hotd0g for the token class")
-require(access, "int64_t handle = wq_hotdog_grant_handle(key, candidate, &rw);",
-        "wq_grant gets its grant from hotd0g")
-if "wq_grant_via_worse_query(" in access or "wq_query_rw(candidate" in access:
-    raise AssertionError("wq_grant must not call worse_query")
-require(access, "BOOL wq_worse_query_available(void)\n{\n    return NO;\n}",
-        "worse_query is disabled for the whole app")
 require(access, "static NSArray<NSString *> *wq_grant_candidate_paths(NSString *target)",
-        "wq_grant walks candidate paths like hotd0g_wq.py")
-require((ROOT / "WQHotdog.m").read_text(), "int64_t wq_hotdog_token_ex(NSString *path, BOOL *outReadWrite)",
-        "hotd0g reports whether its token is read-write")
+        "wq_grant walks candidate paths")
 cache_scan = cache.split("for (NSString *c in containers) {", 1)[1].split("WQCacheMeasureDirectory", 1)[0]
 if "isEqualToString:ownHome]) continue;" not in cache_scan:
     raise AssertionError("the Cache Cleaner must leave WQ Files' own container out")
@@ -98,21 +85,11 @@ for name, text in (("main.m", main), ("WQApps.m", apps)):
         raise AssertionError(f"{name} sets a table background view directly; use wq_set_table_empty_state")
 require(main, "BOOL ownBack = left.count == 1 && left.firstObject.tag == kWQBackActionItemTag;",
         "iOS 15: Home is added next to an editor's own Back button")
-hotdog = (ROOT / "WQHotdog.m").read_text()
 launch_services = (ROOT / "WQLaunchServices.m").read_text()
 # The update banner names a version: with one known, the check runs again
 # after minutes, not half a day, and never from a cached answer.
 require(main, "NSTimeInterval interval = knownNewer ? 5 * 60 : 12 * 3600;", "a shown update banner is refreshed soon")
 require(main, "config.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;", "the update check bypasses caches")
-# hotd0g: a lost or silent service ends the connection instead of costing a
-# timeout per folder, and a stale connection cannot clear the current one.
-require(hotdog, "wq_hd_raw_resolve(connection, wq_hd_outgoing_bookmark(bm, NO), &path, &scope,", "each resolve goes through the raw XPC call with its own reply handling")
-require(hotdog, "gHDLastConnectFailure = CFAbsoluteTimeGetCurrent();\n            gHDLastConnectDetail = [@\"connection lost: \" stringByAppendingString:reason];\n            // 4097", "a failed resolve drops the connection")
-require(hotdog, "BOOL current = gConnection == connection;", "a dropped connection only clears itself")
-require(hotdog, "wq_hd_hold_extra(wq_hd_consume_scope(scope), @\"Mobile Documents bootstrap\");", "the bootstrap extension is not leaked")
-require(hotdog, "now - gHDLastCarrierAttempt < kWQHDCarrierSearchRetry", "the automatic carrier search is not repeated every few seconds")
-require(access, "for (NSNumber *handle in gGrants.allValues) wq_release_handle(handle.longLongValue);", "changing the route drops cached grants")
-require(main, ": !wq_worse_query_available() && wq_hotdog_service_refused() ? WQLocalized(", "the restart hint only shows where hotd0g is in use")
 require(launch_services, "if (searched) *searched = bestPath != nil || searchedDaemons;", "a store search that found nothing is not repeated at once")
 # A backup without a checklist never said which parts the app had: restoring
 # it must not empty the part it lacks.
@@ -291,7 +268,6 @@ access = (ROOT / "WQAccess.m").read_text()
 trash = (ROOT / "WQTrash.m").read_text()
 sqlite_save = (ROOT / "WQSQLiteSave.m").read_text()
 shortcuts = (ROOT / "WQShortcuts.m").read_text()
-hotdog = (ROOT / "WQHotdog.m").read_text()
 launch_services = (ROOT / "WQLaunchServices.m").read_text()
 # SQLite sets: one rule for what holds rows, -journal restored like -wal.
 for label, text in (("WQAccess.m", access), ("WQSQLiteSave.m", sqlite_save)):
@@ -318,11 +294,6 @@ require(manager, "generation != strongSelf->_switchGeneration", "a window built 
 require(manager, "NSArray<NSDictionary *> *folders = wq_window_shown(nav);\n    if (_restorePending && window == _list.currentWindow) {\n        // Log, Settings or another list opened during the access check is\n        // not a folder: the saved screens still come back, or stay saved.\n        if (!folders.count) return;", "Log or Settings during the check keeps the folders to reopen")
 require(main, "- (void)setSelectedIndex:(NSUInteger)selectedIndex\n{\n    [super setSelectedIndex:selectedIndex];\n    [_windows tabSelected];", "a tab selected in code stays with its window")
 require(manager, "format.scale = MIN(1.0, 400.0 / MAX(view.bounds.size.width, 1.0));", "window pictures are card sized")
-# hotd0g
-lost = hotdog.split("resolveBookmarkData failed (%@); dropping the connection", 1)[1].split("return NO;", 1)[0]
-require(lost, "if (current) {\n            gConnection = NULL;\n            gHDConnected = NO;", "only the connection in use marks the route failed")
-require(hotdog, "BOOL ok = wq_hd_carrier_search(outBM, outBlob);\n    [searching unlock];", "callers wait for a carrier search under way")
-require(hotdog, "if (!ok && code != -1001) {", "no second and third wait after a timeout")
 # Wi-Fi lockout, Shortcuts own Library
 require(web, "_peerBlockedUntil[peer] = @(CFAbsoluteTimeGetCurrent() + lockout);", "wrong passwords block the guessing address")
 for action in ('[@"list "', '[@"get "'):
@@ -365,13 +336,10 @@ print("backup actions need the Read switch: PASS")
 # Third pass, third batch: the smaller items.
 main = (ROOT / "main.m").read_text()
 access = (ROOT / "WQAccess.m").read_text()
-hotdog = (ROOT / "WQHotdog.m").read_text()
 sqlite_viewer = (ROOT / "WQSQLiteViewer.m").read_text()
 backup_fd = access.split("fclonefileat(fd, parent, name, 0) == 0", 1)[1].split("NSString *wq_backup_original_path", 1)[0]
 if "if (!ok) unlinkat(parent, name, 0);" in backup_fd:
     raise AssertionError("a backup name that was already taken is unlinked")
-require(hotdog, "memo[@(oldOff)] = (id)kCFNull;   // being emitted", "a bookmark array that names itself is refused")
-require(hotdog, "[gHDKnownInodes removeObjectForKey:canonical];", "a folder id that no longer opens is forgotten")
 require((ROOT / "WQScanJournal.h").read_text(), '[key hasPrefix:@"task-result:"]) continue;', "finished scan results are not pruned")
 require((ROOT / "WQArchive.m").read_text(), "if (st && (uint64_t)st->st_size >= kWQZipMax32) return wq_zip_too_big(w);", "a file too large for a ZIP is refused before it is read")
 require(sqlite_viewer, "if (!missing) return;", "tables are counted once")
@@ -379,7 +347,6 @@ require(sqlite_viewer, "[_counting cancel];\n    [self.navigationController push
 forbid(sqlite_viewer, "(strongSelf->_pageCancel != page && strongSelf->_exportCancel != export)", "Stop appears for a page that only just started")
 forbid((ROOT / "WQInspector.m").read_text(), 'containsString:@"terminated"]', "any error with the word terminated reads as a timeout")
 require(main, "self.interactiveContentPopGestureRecognizer.enabled = ![vc conformsToProtocol:@protocol(WQUnsavedEditing)];", "the iOS 26 full-screen back swipe is off on editors")
-forbid(main, "waiting.presentingViewController ?: host", "the carrier test dismisses its host")
 require(main, 'completion:^{ [defaults setObject:key forKey:@"WQHealthWarned"]; }', "a warning counts as shown once it is on screen")
 require((ROOT / "WQWebServer.m").read_text(), "time(NULL) - ls.st_mtime > 3600", "leftovers of interrupted uploads are removed")
 

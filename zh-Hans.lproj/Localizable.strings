@@ -1321,49 +1321,19 @@
 "Excluded apps don't appear in Apps or the Cache Cleaner, and Clean All App Caches in Shortcuts skips them. Clean App Caches still cleans an app you name. Tap an app or swipe it to include it again." = "已排除的 App 不会出现在 App 和缓存清理中，快捷指令中的“清理所有应用的缓存”也会跳过它们。“清理应用缓存”仍会清理你指定的 App。轻点 App 或在其上轻扫即可重新包含。";
 "No excluded apps. To leave an app out of Apps and the Cache Cleaner, touch and hold it there and choose Exclude." = "没有已排除的 App。要在 App 和缓存清理中排除某个 App，请在那里长按它并选择“排除”。";
 
-/* hotd0g */
-"Apps aren't listed: on this iOS version hotd0g is the only access route and it couldn't list them (%@). Use Settings → Troubleshooting → hotd0g Local Setup, and see Log." = "未列出应用：在此 iOS 版本上，hotd0g 是唯一的访问途径，但它无法列出应用（%@）。请使用“设置 → 故障排除 → hotd0g 本地设置”，并查看日志。";
-"Missing, so worse_query can't run: WQ Files uses hotd0g instead, which doesn't use the App Group." = "缺失，因此 worse_query 无法运行：WQ Files 改用 hotd0g，而它不使用应用组。";
-"Not needed: on this iOS version WQ Files uses hotd0g, which doesn't use the App Group." = "不需要：在此 iOS 版本上，WQ Files 使用 hotd0g，而它不使用应用组。";
-"The Siri Shortcuts service, which hotd0g goes through, isn't answering: it isn't running or got stuck (for example after many folders were opened). Restart the device, then open WQ Files again. On a jailbroken device, killing siriactionsd (for example with CocoaTop) does the same: it starts again on the next connection." = "hotd0g 所经由的 Siri 快捷指令服务没有响应：它未运行或已卡住（例如在打开了许多文件夹之后）。请重新启动设备，然后再次打开 WQ Files。在越狱设备上，结束 siriactionsd（例如使用 CocoaTop）效果相同：它会在下次连接时重新启动。";
-"hotd0g is the only access route on this iOS version and couldn't list them: %@. Open Settings → Troubleshooting → hotd0g Local Setup, and see Log." = "在此 iOS 版本上，hotd0g 是唯一的访问途径，但它无法列出它们：%@。请打开“设置 → 故障排除 → hotd0g 本地设置”，并查看日志。";
-"None of %lu sampled app folders could be opened. Apple patched worse_query in iOS 27.3 beta 2, so this build (%@) uses hotd0g, which couldn't open them either. Restart the device and try again; if it stays like this, send the Log." = "抽样的 %lu 个 App 文件夹均无法打开。Apple 在 iOS 27.3 beta 2 中修补了 worse_query，因此此版本（%@）使用 hotd0g，但它也无法打开这些文件夹。请重新启动设备后重试；如果仍然如此，请发送日志。";
-"iOS %@ through hotd0g (experimental)." = "iOS %@，通过 hotd0g（实验性）。";
-"iOS %@ (%@): Apple patched worse_query in iOS 27.3 beta 2, so WQ Files uses hotd0g here." = "iOS %@（%@）：Apple 在 iOS 27.3 beta 2 中修补了 worse_query，因此 WQ Files 在此使用 hotd0g。";
-"The Siri Shortcuts service, which hotd0g goes through, only answers apps it can identify, and WQ Files' signature has neither an application-identifier nor a signing identifier. Sign WQ Files again with another tool." = "hotd0g 所经由的 Siri 快捷指令服务只响应它能识别的应用，而 WQ Files 的签名既没有 application-identifier，也没有签名标识符。请使用其他工具重新为 WQ Files 签名。";
-"The Siri Shortcuts service, which hotd0g goes through, only answers installed apps. Signulous signed WQ Files as \"%@\" but installed it as \"%@\". Sign it again in Signulous with Match provisioning identifier turned on (iOS installs it as a new app, so export your backups first)." = "hotd0g 所经由的 Siri 快捷指令服务只响应已安装的应用。Signulous 将 WQ Files 签名为“%@”，却将其安装为“%@”。请在 Signulous 中打开“Match provisioning identifier”后重新签名（iOS 会将其作为新应用安装，因此请先导出备份）。";
-"The Siri Shortcuts service, which hotd0g goes through, only answers installed apps. It identifies WQ Files by its signature as \"%@\", but WQ Files is installed as \"%@\". Sign WQ Files again so that the application-identifier matches the bundle ID (some signers change one but not the other)." = "hotd0g 所经由的 Siri 快捷指令服务只响应已安装的应用。它根据签名将 WQ Files 识别为“%@”，但 WQ Files 的安装标识为“%@”。请重新为 WQ Files 签名，使 application-identifier 与 Bundle ID 一致（有些签名工具只更改其中之一）。";
-"The Siri Shortcuts service, which hotd0g goes through, cut WQ Files off, and this install's signature has no application-identifier, which the service needs at least on iOS 16 and 17 (TrollStore keeps the IPA's own entitlements, and WQFiles.ipa has none). Install WQFiles-trollstore.tipa from the release with TrollStore; your data stays." = "hotd0g 所经由的 Siri 快捷指令服务已切断 WQ Files，而此安装的签名中没有该服务至少在 iOS 16 和 17 上所需的 application-identifier（TrollStore 会保留 IPA 自身的权限，而 WQFiles.ipa 中没有）。请用 TrollStore 安装发布页中的 WQFiles-trollstore.tipa；你的数据会保留。";
-"The Siri Shortcuts service, which hotd0g goes through, only answers apps iOS has registered, and iOS has no record of WQ Files (%@) yet. Restart the device; on a jailbroken device, uicache registers it too." = "hotd0g 所经由的 Siri 快捷指令服务只响应 iOS 已注册的应用，而 iOS 尚无 WQ Files（%@）的记录。请重新启动设备；在越狱设备上，uicache 也能注册它。";
-"With hotd0g, WQ Files reaches app, extension, daemon and App Group data and Media under /var/mobile. On iOS 18 and earlier, Library (/var/mobile/Library) is refused. System Data, System Groups and other folders under /var/containers can't be reached." = "借助 hotd0g，WQ Files 可以访问 /var/mobile 下的 App、扩展、守护进程和应用组数据以及 Media。在 iOS 18 及更早版本上，Library（/var/mobile/Library）会被拒绝访问。系统数据、系统组以及 /var/containers 下的其他文件夹无法访问。";
-"The Siri Shortcuts service, which hotd0g goes through, isn't answering. Restart the device, then open WQ Files again. On a jailbroken device, killing siriactionsd (for example with CocoaTop) does the same: it starts again on the next connection." = "hotd0g 所经由的 Siri 快捷指令服务没有响应。请重新启动设备，然后再次打开 WQ Files。在越狱设备上，结束 siriactionsd（例如使用 CocoaTop）效果相同：它会在下次连接时重新启动。";
-"Sandbox escapes: worse_query by @forcequitOS and hotd0g by @lost_fnm" = "沙盒逃逸：worse_query 来自 @forcequitOS，hotd0g 来自 @lost_fnm";
-"Prefer hotd0g" = "优先使用 hotd0g";
 "worse_query only" = "仅 worse_query";
 "Automatic" = "自动";
-"hotd0g Local Setup" = "hotd0g 本地设置";
 "Ready" = "就绪";
 "Not checked yet" = "尚未检查";
 "Choose On My iPhone folder" = "选择“我的 iPhone”中的文件夹";
-"hotd0g didn't answer in time. The Siri Shortcuts service may be slow or stuck: restart the device (or, jailbroken, kill siriactionsd) and try again; see Log." = "hotd0g 未及时响应。Siri 快捷指令服务可能很慢或已卡住：请重新启动设备（或在越狱设备上结束 siriactionsd）后重试；见日志。";
 "Access Route" = "访问途径";
 
-/* hotd0g dialogs, restore errors and UI labels */
-"Which sandbox-escape primitive reaches files. Automatic uses worse_query and falls back to hotd0g; Prefer hotd0g tries hotd0g first; worse_query only never uses it. On iOS 15/16/17/18 worse_query does not exist, so hotd0g is always used (on iOS 18 it needs a FileProvider carrier; iOS 15/16/17 need none). Where worse_query works, Prefer hotd0g keeps using worse_query if hotd0g has no carrier, so it never asks for a folder." = "选择用于访问文件的沙盒逃逸方式。自动会使用 worse_query，失败时回退到 hotd0g；优先 hotd0g 会先尝试 hotd0g；仅 worse_query 则从不使用它。在 iOS 15/16/17/18 上不存在 worse_query，因此始终使用 hotd0g（在 iOS 18 上需要 FileProvider 载体；iOS 15/16/17 不需要）。在 worse_query 可用的地方，如果 hotd0g 没有载体，优先 hotd0g 会继续使用 worse_query，因此它从不要求选择文件夹。";
-"hotd0g Can't Connect" = "hotd0g 无法连接";
 "%@\n\nSee Log for details." = "%@\n\n详情请查看 Log。";
 "Using worse_query" = "正在使用 worse_query";
-"hotd0g couldn't list the folders without a carrier, so WQ Files keeps using worse_query, which already works here. For the faster direct listing, set up a folder in hotd0g Local Setup." = "hotd0g 在没有载体的情况下无法列出文件夹，因此 WQ Files 继续使用在此处已经可用的 worse_query。若要使用更快的直接列表，请在 hotd0g 本地设置中设置一个文件夹。";
-"Testing hotd0g" = "正在测试 hotd0g";
 "Connecting to Siri Shortcuts and listing the app folders…" = "正在连接 Siri Shortcuts 并列出应用文件夹…";
-"Set Up hotd0g Without iCloud" = "在不使用 iCloud 的情况下设置 hotd0g";
-"Choose any folder under On My iPhone. WQ Files saves its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working." = "在 “我的 iPhone” 下选择任意文件夹。WQ Files 会为其保存 hotd0g 的 FileProvider 书签；该文件夹本身不会被读取、复制或更改。只有当保存的书签失效时，你才需要再次执行此操作。";
 "Choose Folder" = "选择文件夹";
 "Local Setup Failed" = "本地设置失败";
 "The selected item did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider. See Log for details." = "所选项目未提供 FileProvider 书签。请在 “我的 iPhone” 或其他文件提供程序下选择一个文件夹。详情请查看 Log。";
-"hotd0g Still Can't Connect" = "hotd0g 仍无法连接";
-"The carrier is saved, but hotd0g could not list a folder: %@\n\nSee Log for details." = "载体已保存，但 hotd0g 无法列出文件夹：%@\n\n详情请查看 Log。";
-"hotd0g Local Setup: on iOS 18 and iOS 27 hotd0g needs a FileProvider bookmark; iOS 15/16/17 need none. With iCloud Drive off, choose a folder under On My iPhone once; the selected folder is not read. Where worse_query already works, this is optional — only for hotd0g's faster direct listing. On iOS 18 and patched iOS 27.3, WQ Files lists app folders through hotd0g instead of scanning all files." = "hotd0g 本地设置：在 iOS 18 和 iOS 27 上，hotd0g 需要 FileProvider 书签；iOS 15/16/17 不需要。关闭 iCloud 云盘时，请在 “我的 iPhone” 下选择一个文件夹，只需一次；所选文件夹不会被读取。在 worse_query 已可用的地方，这是可选的——仅用于 hotd0g 更快的直接列表。在 iOS 18 和已修补的 iOS 27.3 上，WQ Files 通过 hotd0g 列出应用文件夹，而不是扫描所有文件。";
 "%@. The previous data was put back.%@" = "%@。之前的数据已放回。%@";
 "%@, and putting the previous data back also failed (%@). It is in backup %@; see the Log.%@" = "%@，并且放回之前的数据也失败了（%@）。它位于备份 %@ 中；请查看日志。%@";
 "%@ Some selected backups may still exist." = "%@ 部分所选备份可能仍然存在。";
@@ -1379,8 +1349,6 @@
 "Flow" = "流式";
 "Minimal" = "极简";
 "WQ Files requires iOS 15 or later." = "WQ Files 需要 iOS 15 或更高版本。";
-"no FileProvider carrier; choose a folder under On My iPhone in hotd0g Local Setup" = "没有 FileProvider 载体；请在 hotd0g 本地设置中的 “我的 iPhone” 下选择一个文件夹";
-"no FileProvider carrier, and the plain bookmark route is refused on this iOS version; choose a folder under On My iPhone in hotd0g Local Setup" = "没有 FileProvider 载体，并且在此 iOS 版本上普通书签途径被拒绝；请在 hotd0g 本地设置中的 “我的 iPhone” 下选择一个文件夹";
 "failed" = "失败";
 
 /* media errors */

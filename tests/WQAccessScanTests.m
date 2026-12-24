@@ -190,72 +190,6 @@ static void testResumeWhileWorkerStops(void)
     wq_test_shared_scan_runner = nil;
 }
 
-// On iOS 18/17 (or patched 27.3+) hotd0g lists the container parents
-// directly. wq_enumerate must use that and never fall through to the inode
-// scan, which would ask the user to scan every file for hours.
-static void testHotdogDirectEnumerationReplacesScan(void)
-{
-    NSString *appRoot = @"/private/var/mobile/Containers/Data/Application";
-    NSArray<NSString *> *wanted = @[[appRoot stringByAppendingPathComponent:@"A"],
-                                    [appRoot stringByAppendingPathComponent:@"B"]];
-    __block NSString *asked = nil;
-    wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
-        asked = [base copy];
-        return [base isEqualToString:appRoot] ? wanted : nil;
-    });
-    NSArray<NSString *> *got = wq_enumerate(appRoot, 0, nil, nil);
-    check([asked isEqualToString:appRoot], @"hotd0g is asked to list the container parent");
-    check([got isEqualToArray:wanted], @"the direct hotd0g list is returned unchanged");
-    // hotd0g is the only route: a persisted old route preference must not
-    // leave the app with no access.
-    wq_set_access_route(WQAccessRouteWorseQueryOnly);
-    asked = nil;
-    wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
-        asked = [base copy];
-        return [base isEqualToString:appRoot] ? wanted : nil;
-    });
-    got = wq_enumerate(appRoot, 0, nil, nil);
-    check([asked isEqualToString:appRoot] && [got isEqualToArray:wanted],
-          @"the old worse_query only preference is ignored (hotd0g only)");
-    wq_set_access_route(WQAccessRouteAuto);
-    wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
-        (void)base;
-        return nil;
-    });
-    check(wq_enumerate(@"/private/var/containers/Data/System", 0, nil, nil) == nil,
-          @"an unlistable base fails instead of starting a full inode scan");
-    wq_test_set_hotdog_enumerator(nil);
-    // worse_query is gone: the query helper must never be attempted.
-    check(wq_query(@"/private/var/mobile", NO) == -1,
-          @"worse_query is never attempted");
-}
-
-// With worse_query removed, hotd0g lists the parent directly on every route
-// (no app-database list, no full scan).
-static void testHotdogListsDirectlyOnEveryRoute(void)
-{
-    NSString *appRoot = @"/private/var/mobile/Containers/Data/Application";
-    NSArray<NSString *> *wanted = @[[appRoot stringByAppendingPathComponent:@"A"],
-                                    [appRoot stringByAppendingPathComponent:@"B"]];
-    __block NSUInteger asked = 0;
-    wq_test_set_hotdog_enumerator(^NSArray<NSString *> *(NSString *base) {
-        asked++;
-        return [base isEqualToString:appRoot] ? wanted : nil;
-    });
-    for (NSNumber *route in @[@(WQAccessRouteAuto), @(WQAccessRoutePreferHotdog), @(WQAccessRouteWorseQueryOnly)]) {
-        wq_set_access_route((WQAccessRoute)route.integerValue);
-        asked = 0;
-        NSArray<NSString *> *got = wq_enumerate(appRoot, 0, nil, nil);
-        check(asked == 1 && [got isEqualToArray:wanted], @"hotd0g lists the container parent directly");
-    }
-    // A fixed maxInode bypasses the shared full scan, so nothing slow runs.
-    wq_set_access_route(WQAccessRouteAuto);
-    asked = 0;
-    (void)wq_enumerate(@"/private/var/mobile/Containers/Data/Application/none", 1, nil, nil);
-    check(asked == 0, @"a bounded scan (maxInode > 0) is never replaced");
-    wq_test_set_hotdog_enumerator(nil);
-}
-
 static void testSharedDemand(void)
 {
     WQScanDemand *demand = [WQScanDemand new];
@@ -273,8 +207,6 @@ static void testSharedDemand(void)
 int main(void)
 {
     @autoreleasepool {
-        testHotdogDirectEnumerationReplacesScan();
-        testHotdogListsDirectlyOnEveryRoute();
         testSharedDemand();
         kRoot = wq_shared_scan_roots()[0];
         memset(&kFsid, 0, sizeof(kFsid));

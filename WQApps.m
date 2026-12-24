@@ -16,7 +16,6 @@
 #import "WQHealth.h"
 #import "WQStoreIconsSupport.h"
 #import "WQAccessSafety.h"
-#import "WQHotdog.h"
 #import "WQCore.h"
 #import "WQAppsSupport.h"
 #import "WQArchive.h"
@@ -2101,7 +2100,7 @@ static void WQAppScanWatch(WQScanCancellation *cancellation, NSUInteger lastSeri
         NSString *note = nil;
         if (!containers && !wq_app_group() && wq_worse_query_supported_os()) note = WQLocalized(@"WQ Files has no App Group, so it can't open other apps' folders. Re-sign it with a tool that keeps the App Group (see Signing in the README).");
         else if (!containers && !wq_worse_query_available())
-            note = WQLocalizedFormat(@"Apps aren't listed: on this iOS version hotd0g is the only access route and it couldn't list them (%@). Use Settings → Troubleshooting → hotd0g Local Setup, and see Log.", wq_hotdog_status());
+            note = WQLocalized(@"Apps aren't listed: worse_query does not exist on this iOS version. See Log.");
         else if (!containers && wq_full_scan_was_declined()) note = WQLocalized(@"Apps aren't listed yet: this needs a scan of all files. Pull down to start it.");
         else if (!containers) note = WQLocalized(@"Container enumeration failed. See Log for the statfs/inode reason.");
         else if (!containers.count) note = WQLocalized(@"No app containers were found. Refresh, and check Log for the enumeration reason.");

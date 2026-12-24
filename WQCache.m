@@ -25,10 +25,9 @@
 // That folder doesn't exist on iOS 27.0.1, which made Crash Logs "limited".
 static NSArray<NSString *> *WQCacheCrashLogCandidates(void)
 {
-    // Mobile's Library is refused on iOS 15-18 (hotd0g reaches only some of it
-    // on iOS 27), and the osanalytics system group is outside both escapes on
-    // iOS 26. Trying them there costs a hotd0g grant that cannot succeed, so
-    // the section is left out as the README describes.
+    // iOS 15-18 have no worse_query, and the osanalytics system group is
+    // outside its reach on iOS 26. Trying them there costs a grant that
+    // cannot succeed, so the section is left out as the README describes.
     if (!WQCacheCrashLogsReachableForVersion(NSProcessInfo.processInfo.operatingSystemVersion.majorVersion)) return @[];
     return @[@"/private/var/mobile/Library/Logs/CrashReporter",
              @"/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.osanalytics/Library/Logs/CrashReporter"];

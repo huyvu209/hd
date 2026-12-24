@@ -5,9 +5,8 @@
 //  "Hide MDM": restores the ConfigurationProfiles folder of the
 //  systemgroup.com.apple.configurationprofiles system group from the clean
 //  copy bundled in the app (ConfigurationProfiles.zip, taken from a device
-//  that is not enrolled in MDM). Works on every access route: worse_query
-//  where it exists, hotd0g elsewhere (iOS 15-18 and patched iOS 27.3+),
-//  because the ConfigurationProfiles system group is one of hotd0g's roots.
+//  that is not enrolled in MDM). Works through worse_query (including the
+//  App Group Caches race on iOS 27.3+).
 //
 
 #import <Foundation/Foundation.h>

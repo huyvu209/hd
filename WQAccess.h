@@ -24,23 +24,11 @@ static inline unsigned long long wq_allocated_size(const struct stat *st)
 // Log shared with the UI.
 void wq_log(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 
-// Which sandbox-escape primitive wq_grant uses (Settings → Troubleshooting).
-typedef NS_ENUM(NSInteger, WQAccessRoute) {
-    WQAccessRouteAuto = 0,            // hotd0g first (read-write preferred), then worse_query
-    WQAccessRoutePreferHotdog = 1,    // hotd0g first, worse_query as fallback (also lists via hotd0g)
-    WQAccessRouteWorseQueryOnly = 2,  // worse_query only, never hotd0g
-};
-WQAccessRoute wq_access_route(void);
-void wq_set_access_route(WQAccessRoute route);
-
-// Whether worse_query can work on this device at all: NO before iOS 26,
-// without an App Group, or after Apple patched it (iOS 27.3 beta 2+). Where
-// it is NO, hotd0g is the only access route and WQ Files lists containers
-// directly instead of running a full inode scan.
+// Whether worse_query can work on this device at all: NO before iOS 26 or
+// without an App Group. On iOS 27.3+ the Caches TOCTOU race restores access.
 BOOL wq_worse_query_available(void);
-// Whether this iOS build has worse_query at all (iOS 26 up to 27.3 beta 1),
-// regardless of the App Group. Where it is NO, hotd0g is the only route and
-// it needs no App Group, so a missing one must not be reported as fatal.
+// Whether this iOS version supports worse_query at all (iOS 26 and later),
+// regardless of the App Group.
 BOOL wq_worse_query_supported_os(void);
 NSString *wq_log_text(void);
 
@@ -54,6 +42,9 @@ BOOL wq_grant(NSString *path);
 // prefers a read-write token across candidate paths, accepting the first
 // usable token as fallback (cfg_push verifies writability with a probe).
 BOOL wq_grant_read_write(NSString *path);
+// Grants `path` through worse_query and returns a persistent read-write
+// sandbox extension token for it (already consumed to verify it), or nil.
+NSString *_Nullable wq_issue_token(NSString *path, NSString *_Nullable *_Nullable errorText);
 // Repairs the token cache (App Group Library/Caches) when another app sharing
 // the App Group, or an interrupted run, left it in a state token requests
 // refuse. Renames, never deletes. Logs what it did.
@@ -345,8 +336,7 @@ void wq_enumerate_invalidate(void);
 // or the App Groups parent folder (only the individual containers).
 BOOL wq_system_areas_reachable(void);
 // Whether to offer System Data and System Groups: worse_query reaches them
-// (wq_system_areas_reachable) and can run, which needs an App Group. Without
-// one only hotd0g is used, which never reaches /private/var/containers (#103).
+// (wq_system_areas_reachable) and can run, which needs an App Group.
 // Reads the entitlement only, so it is cheap on the main thread.
 BOOL wq_system_areas_offered(void);
 NSArray<NSString *> *_Nullable wq_enumerate(NSString *dir, int64_t maxInode,

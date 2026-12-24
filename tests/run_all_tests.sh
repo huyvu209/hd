@@ -98,16 +98,15 @@ compile_run() {
 
 compile_run WQCoreTests WQCore.m tests/WQCoreTests.m
 compile_run WQAccessSafetyTests tests/WQAccessSafetyTests.m
-compile_run WQHotdogTests tests/WQHotdogTests.m
-compile_run WQAccessMutationTests WQLocalization.m tests/WQAccessMutationTests.m WQCore.m WQHotdog.m -lsqlite3
-compile_run WQAccessTreeTests WQLocalization.m tests/WQAccessTreeTests.m WQCore.m WQHotdog.m
-compile_run WQAccessMeasureTests WQLocalization.m tests/WQAccessMeasureTests.m WQCore.m WQHotdog.m
-compile_run WQAccessCopyTests WQLocalization.m tests/WQAccessCopyTests.m WQCore.m WQHotdog.m
-compile_run WQGrantCacheTests WQLocalization.m tests/WQGrantCacheTests.m WQCore.m WQHotdog.m
-compile_run WQAccessScanTests WQLocalization.m tests/WQAccessScanTests.m WQCore.m WQHotdog.m
-compile_run WQScanRecoveryTests -DWQ_ACCESS_TESTING WQScanTask.m WQLocalization.m tests/WQScanRecoveryTests.m WQCore.m WQHotdog.m
-compile_run WQScanInodeCheckpointTests WQLocalization.m tests/WQScanInodeCheckpointTests.m WQCore.m WQHotdog.m
-compile_run WQAppsCopyTests WQLocalization.m tests/WQAppsCopyTests.m WQCore.m WQHotdog.m
+compile_run WQAccessMutationTests WQLocalization.m tests/WQAccessMutationTests.m WQCore.m -lsqlite3
+compile_run WQAccessTreeTests WQLocalization.m tests/WQAccessTreeTests.m WQCore.m
+compile_run WQAccessMeasureTests WQLocalization.m tests/WQAccessMeasureTests.m WQCore.m
+compile_run WQAccessCopyTests WQLocalization.m tests/WQAccessCopyTests.m WQCore.m
+compile_run WQGrantCacheTests WQLocalization.m tests/WQGrantCacheTests.m WQCore.m
+compile_run WQAccessScanTests WQLocalization.m tests/WQAccessScanTests.m WQCore.m
+compile_run WQScanRecoveryTests -DWQ_ACCESS_TESTING WQScanTask.m WQLocalization.m tests/WQScanRecoveryTests.m WQCore.m
+compile_run WQScanInodeCheckpointTests WQLocalization.m tests/WQScanInodeCheckpointTests.m WQCore.m
+compile_run WQAppsCopyTests WQLocalization.m tests/WQAppsCopyTests.m WQCore.m
 compile_run WQAppsSupportTests WQLocalization.m tests/WQAppsSupportTests.m
 compile_run WQStoreIconsTests WQLocalization.m tests/WQStoreIconsTests.m
 compile_run WQTextSupportTests tests/WQTextSupportTests.m
@@ -120,9 +119,9 @@ compile_run WQArchiveTests WQArchive.m WQLocalization.m tests/WQArchiveTests.m -
 compile_run WQSyntaxTests WQSyntax.m tests/WQSyntaxTests.m
 compile_run WQWebSupportTests tests/WQWebSupportTests.m
 compile_run WQMediaStreamTests WQMediaStream.m WQLocalization.m tests/WQMediaStreamTests.m -framework AVFoundation -framework UniformTypeIdentifiers
-compile_run WQSQLiteSaveTests WQLocalization.m WQCore.m WQHotdog.m tests/WQSQLiteSaveTests.m -lsqlite3
+compile_run WQSQLiteSaveTests WQLocalization.m WQCore.m tests/WQSQLiteSaveTests.m -lsqlite3
 compile_run WQSQLiteSupportTests WQLocalization.m tests/WQSQLiteSupportTests.m -lsqlite3
-compile_run WQTrashTests WQLocalization.m WQCore.m WQHotdog.m tests/WQTrashTests.m -lsqlite3
+compile_run WQTrashTests WQLocalization.m WQCore.m tests/WQTrashTests.m -lsqlite3
 compile_run WQInspectorTests -DWQ_INSPECTOR_TESTING WQLocalization.m WQArchive.m WQInspector.m tests/WQInspectorTests.m -framework JavaScriptCore -lz
 compile_run WQCrashTests WQCrash.m tests/WQCrashTests.m
 compile_run WQLaunchServicesTests -DWQ_LS_TESTING WQLaunchServices.m WQLocalization.m tests/WQLaunchServicesTests.m
@@ -158,7 +157,7 @@ if [[ "${WQ_SKIP_IOS_CHECK:-0}" != 1 ]]; then
     printf '\n== Strict iOS arm64 syntax/link checks ==\n'
     IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
     MIN_OS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' Info.plist)
-    SOURCES=(WQCore.m WQAccess.m WQScanTask.m WQLocalization.m WQLaunchServices.m WQUI.m WQSharing.m WQApps.m WQCache.m WQPlistEditor.m WQHexViewer.m WQSQLiteViewer.m WQSQLiteSave.m WQHealth.m WQTrash.m WQArchive.m WQSyntax.m WQMediaStream.m WQWebServer.m WQTheme.m WQInspector.m WQShortcuts.m WQCrash.m WQHotdog.m WQWindows.m main.m)
+    SOURCES=(WQCore.m WQAccess.m WQScanTask.m WQLocalization.m WQLaunchServices.m WQUI.m WQSharing.m WQApps.m WQCache.m WQPlistEditor.m WQHexViewer.m WQSQLiteViewer.m WQSQLiteSave.m WQHealth.m WQTrash.m WQArchive.m WQSyntax.m WQMediaStream.m WQWebServer.m WQTheme.m WQInspector.m WQShortcuts.m WQCrash.m WQWindows.m main.m)
     FLAGS=(-fobjc-arc -fmodules "-fmodules-cache-path=$MODULES/ios" -arch arm64 "-miphoneos-version-min=$MIN_OS" -isysroot "$IOS_SDK" -Wall -Wextra -Werror -O2)
     xcrun --sdk iphoneos clang -fsyntax-only "${FLAGS[@]}" "${SOURCES[@]}" > "$OUT/ios-syntax.log" 2>&1 || {
         cat "$OUT/ios-syntax.log" >&2

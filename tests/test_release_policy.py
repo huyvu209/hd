@@ -39,16 +39,6 @@ class ReleasePolicyTests(unittest.TestCase):
         # No Siri entitlement is used or required by either route.
         self.assertNotIn("com.apple.developer.siri", entitlements)
 
-    def test_hotdog_entitlements_keep_the_group_without_siri(self):
-        with (ROOT / "entitlements-hotd0g.plist").open("rb") as plist_file:
-            entitlements = plistlib.load(plist_file)
-        self.assertEqual(
-            entitlements["com.apple.security.application-groups"],
-            ["group.cz.kolbi.wqfiles"],
-        )
-        self.assertNotIn("com.apple.developer.siri", entitlements)
-        self.assertNotIn("application-identifier", entitlements)
-
     def test_catalog_policy_is_explicitly_15_0(self):
         # Load the updater and check its active constant, not source text.
         # The build's effective deployment target is checked by running

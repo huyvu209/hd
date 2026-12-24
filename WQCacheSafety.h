@@ -8,8 +8,8 @@
 #import <sys/stat.h>
 
 // Crash logs live in mobile's Library and in the osanalytics system group.
-// iOS 15-18 cannot reach mobile's Library with hotd0g, and iOS 26 reaches
-// neither; trying costs a grant that cannot succeed. iOS 27 can open them.
+// iOS 15-18 have no worse_query, and iOS 26 reaches neither; trying costs a
+// grant that cannot succeed. iOS 27 can open them.
 static inline BOOL WQCacheCrashLogsReachableForVersion(NSInteger major)
 {
     return major >= 27;

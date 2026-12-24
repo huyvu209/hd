@@ -196,8 +196,8 @@ static NSString *wq_find_ls_store(BOOL *searched)
             [NSUserDefaults.standardUserDefaults setObject:bestPath forKey:kWQLSStoreKey];
     }
 
-    // On iOS 18/17 worse_query is unavailable, so hotd0g lists lsd's daemon
-    // folders directly (no full id scan). lsd rewrites the store on installs
+    // On iOS 18/17 worse_query is unavailable, so lsd's daemon folders are
+    // listed directly (no full id scan). lsd rewrites the store on installs
     // and updates; looking at its Caches folder now gives names on the first
     // launch instead of after a multi-hour scan.
     BOOL searchedDaemons = NO;
@@ -1688,8 +1688,8 @@ static NSString *wq_present_name(NSString *bundleID, NSString *name)
     return [bundleID hasPrefix:@"com.apple."] ? WQVerbatim(WQLocalized(name)) : WQVerbatim(name);
 }
 
-// iOS 15: lsd keeps its database under /private/var/containers, which hotd0g
-// doesn't reach, so the store is never found. LaunchServices still answers
+// iOS 15: lsd keeps its database under /private/var/containers, which
+// worse_query cannot reach, so the store is never found. LaunchServices still answers
 // -[LSApplicationProxy localizedName] per id (the same proxy hands out
 // icons), so names come from there. Private API: every call is guarded, and
 // answers (misses too) are cached. Used only while no store was found.
