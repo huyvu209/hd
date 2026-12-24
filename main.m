@@ -12524,6 +12524,7 @@ static BOOL wq_ios_supported(void)
 
 static UIViewController *wq_make_root_view_controller(void)
 {
+    if (!wq_ios_supported()) return [WQUnsupportedViewController new];
     // This build is the Hide MDM tool only: no tabs, no browser, one button.
     return [WQHideMDMRootViewController new];
 }
