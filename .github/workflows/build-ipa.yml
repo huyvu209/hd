@@ -1,0 +1,40 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # build.sh stamps the short commit into Info.plist (WQBuildCommit)
+          # and the preflight tests inspect the tree; full history keeps both
+          # deterministic.
+          fetch-depth: 0
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos --find swiftc
+          python3 --version
+
+      - name: Build WQFiles.ipa (host tests + device build)
+        run: bash build.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WQFiles-ipa
+          path: WQFiles.ipa
+          if-no-files-found: error
+          retention-days: 30
