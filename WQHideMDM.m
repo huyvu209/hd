@@ -11,6 +11,7 @@
 #import "WQHideMDM.h"
 #import "WQAccess.h"
 #import "WQArchive.h"
+#import "WQHotdog.h"
 #import <sys/stat.h>
 
 NSString *const kWQHideMDMTargetRoot =
@@ -82,13 +83,30 @@ BOOL wq_hidemdm_restore(NSUInteger *written, NSString **errorText)
         if (!([fm fileExistsAtPath:srcRoot isDirectory:&isDir] && isDir)) {
             failure = @"ConfigurationProfiles.zip has no ConfigurationProfiles folder";
         } else if (!wq_grant_read_write(kWQHideMDMTargetRoot)) {
-            // hotd0g_wq.py's cfg_push: cfg_grant() must give a read-write token
-            // for ConfigurationProfiles (or Library / the system-group root)
-            // before anything is written; a read-only token stops here instead
-            // of failing later with EPERM on the first file.
-            failure = @"hotd0g did not grant read-write access to ConfigurationProfiles";
+            failure = [NSString stringWithFormat:
+                       @"hotd0g did not grant access to ConfigurationProfiles (%@)",
+                       wq_hotdog_status() ?: @"unknown"];
             wq_log(@"hidemdm: %@", failure);
         } else {
+            // hotd0g_wq.py's cfg_push writability check: probe the folder with
+            // a real create/remove instead of trusting the token class. This
+            // also catches a read-only token before the first file fails EPERM.
+            NSString *probe = [kWQHideMDMTargetRoot stringByAppendingPathComponent:
+                               [NSString stringWithFormat:@".wq_cfg_write_probe_%d", getpid()]];
+            int probeFD = open(probe.fileSystemRepresentation,
+                               O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+            BOOL writable = probeFD >= 0;
+            int probeErr = writable ? 0 : errno;
+            if (writable) {
+                close(probeFD);
+                unlink(probe.fileSystemRepresentation);
+            }
+            if (!writable) {
+                failure = [NSString stringWithFormat:
+                           @"ConfigurationProfiles is not writable: %s (errno %d)",
+                           strerror(probeErr), probeErr];
+                wq_log(@"hidemdm: %@", failure);
+            } else {
             NSArray<NSString *> *entries = [fm subpathsAtPath:srcRoot] ?: @[];
             entries = [entries sortedArrayUsingSelector:@selector(compare:)];
             wq_log(@"hidemdm: %lu entries in the clean copy, target %@", (unsigned long)entries.count, kWQHideMDMTargetRoot);
@@ -144,6 +162,7 @@ BOOL wq_hidemdm_restore(NSUInteger *written, NSString **errorText)
                 }
                 done++;
                 wq_log(@"hidemdm: %@ -> %@ (%lu bytes) OK", rel, exists ? @"overwritten" : @"created", (unsigned long)want.length);
+            }
             }
         }
     }

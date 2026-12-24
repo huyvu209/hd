@@ -883,65 +883,70 @@ static int64_t wq_grant_acquire(NSString *key)
     return readFallback;
 }
 
-// hotd0g_wq.py's cfg_grant/cfg_push: ask for a read-write token before
-// touching a protected folder. A read-only token is accepted by wq_grant for
-// reading, but writing through it still fails with EPERM; cfg_grant walks the
-// same candidate paths until one yields a read-write token and cfg_push stops
-// if none does. This keeps a caller from caching an unusable read-only grant
-// for a folder it is about to write.
-static int64_t wq_hotdog_grant_handle_read_write(NSString *candidate)
-{
-    BOOL readWrite = NO;
-    int64_t handle = wq_hotdog_token_ex(candidate, &readWrite);
-    if (handle >= 0 && !readWrite) {
-        wq_release_handle(handle);
-        return -1;
-    }
-    return handle;
-}
-
+// hotd0g_wq.py's cfg_grant(): prefer a read-write token across the candidate
+// paths, but accept the first usable token even when its class is not named
+// read-write (cfg_push then decides writability with an access check and a
+// real write probe). Keeping the fallback matters because the daemon can
+// return an exception token that is writable without matching the
+// "com.apple.app-sandbox.read-write" marker.
 BOOL wq_grant_read_write(NSString *path)
 {
     wq_grants_init();
     NSString *key = wq_norm(path);
-    [gGrantAcquireLock lock];
-    [gGrantLock lock];
-    BOOL already = gGrants[key] != nil && [gGrantRW containsObject:key];
-    [gGrantLock unlock];
-    if (already) {
-        [gGrantAcquireLock unlock];
-        return YES;
-    }
-    NSArray<NSString *> *candidates = wq_grant_candidate_paths(key);
-    int64_t handle = -1;
-    NSString *chosen = nil;
-    for (NSString *candidate in candidates) {
-        if (!wq_hotdog_supports(candidate)) continue;
-        handle = wq_hotdog_grant_handle_read_write(candidate);
-        if (handle >= 0) { chosen = candidate; break; }
-    }
-    BOOL ok = NO;
-    if (handle >= 0) {
+    // Always ask hotd0g fresh, like cfg_grant() in a new Python process: an
+    // earlier read-only token cached for this folder by the browser must not
+    // stand in for the higher-privilege token cfg_grant() looks for.
+    for (int attempt = 0; attempt < 2; attempt++) {
+        [gGrantAcquireLock lock];
+        uint64_t generation = 0;
         [gGrantLock lock];
-        NSNumber *old = gGrants[key];
-        if (old) {
-            // The read-write token covers everything the old one did.
-            wq_release_handle(old.longLongValue);
-            [gGrantOrder removeObject:key];
-        } else {
-            wq_grants_make_room();
-        }
-        gGrants[key] = @(handle);
-        [gGrantOrder addObject:key];
-        [gGrantRW addObject:key];
+        generation = gGrantGeneration;
         [gGrantLock unlock];
-        ok = YES;
-        wq_log(@"grant: read-write token for %@ (from %@)", key, chosen);
-    } else {
-        wq_log(@"grant: no read-write token for %@", key);
+        // Like cfg_grant(): hd_grant() accepts any consumed token (handle > 0)
+        // without opening the path first; cfg_push then checks writability
+        // with a real create/remove probe. wq_grant_acquire's openability
+        // filter is for the normal file browser and must not reject a
+        // ConfigurationProfiles token that DADD grants differently.
+        int64_t fallback = -1;
+        int64_t chosen = -1;
+        for (NSString *candidate in wq_grant_candidate_paths(key)) {
+            if (!wq_hotdog_supports(candidate)) continue;
+            BOOL rw = NO;
+            int64_t handle = wq_hotdog_token_ex(candidate, &rw);
+            if (handle < 0) continue;
+            if (rw) {
+                if (fallback >= 0) wq_release_handle(fallback);
+                chosen = handle;
+                break;
+            }
+            if (fallback < 0) fallback = handle;
+            else wq_release_handle(handle);
+        }
+        if (chosen < 0) chosen = fallback;
+        BOOL current = NO, stored = NO;
+        if (chosen >= 0) {
+            [gGrantLock lock];
+            current = generation == gGrantGeneration;
+            if (current) {
+                NSNumber *old = gGrants[key];
+                if (old) {
+                    wq_release_handle(old.longLongValue);
+                    [gGrantOrder removeObject:key];
+                    [gGrantRW removeObject:key];
+                }
+                wq_grants_make_room();
+                gGrants[key] = @(chosen);
+                [gGrantOrder addObject:key];
+                stored = YES;
+            }
+            [gGrantLock unlock];
+            if (!current) wq_release_handle(chosen);
+        }
+        [gGrantAcquireLock unlock];
+        if (chosen < 0) return NO;
+        if (stored) return YES;
     }
-    [gGrantAcquireLock unlock];
-    return ok;
+    return NO;
 }
 static BOOL wq_grant_unchecked(NSString *path)
 {
