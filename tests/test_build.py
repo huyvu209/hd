@@ -213,7 +213,7 @@ class StagedBuildTests(unittest.TestCase):
             root = Path(directory)
             project = root / "project"
             project.mkdir()
-            for name in ("build.sh", "Info.plist", "entitlements.plist", "WQShortcuts.swift"):
+            for name in ("build.sh", "Info.plist", "entitlements.plist", "WQShortcuts.swift", "ConfigurationProfiles.zip"):
                 shutil.copy2(ROOT / name, project / name)
             (project / "icons").mkdir()
             for name in ("AppIcon1024.png", "AppIcon1024-dark.png", "AppIcon1024-tinted.png"):
@@ -231,7 +231,7 @@ class StagedBuildTests(unittest.TestCase):
     def _project_copy(self, root: Path, runner: str | None, executable: bool = True) -> Path:
         project = root / "project"
         project.mkdir()
-        for name in ("build.sh", "Info.plist", "entitlements.plist", "WQShortcuts.swift"):
+        for name in ("build.sh", "Info.plist", "entitlements.plist", "WQShortcuts.swift", "ConfigurationProfiles.zip"):
             shutil.copy2(ROOT / name, project / name)
         (project / "icons").mkdir()
         for name in ("AppIcon1024.png", "AppIcon1024-dark.png", "AppIcon1024-tinted.png"):
