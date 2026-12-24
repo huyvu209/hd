@@ -39,9 +39,11 @@ jobs:
         if: failure()
         run: |
           if [ -f build.log ]; then
-            tail -n 80 build.log | while IFS= read -r line; do
-              echo "::error::$line"
-            done
+            tail -n 200 build.log
+            # The step log needs repo admin to download, but check-run
+            # annotations are public: fold the whole tail into one annotation
+            # (GitHub keeps only ~10 annotations per step).
+            python3 -c 'from pathlib import Path; t="\n".join(Path("build.log").read_text(errors="replace").splitlines()[-200:])[-60000:]; t=t.replace("%","%25").replace("\r","%0D").replace("\n","%0A"); print("::error title=Build failed (tail of build.log)::"+t)'
           fi
 
       - name: Upload IPA artifact
