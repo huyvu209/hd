@@ -299,7 +299,7 @@ static BOOL wq_hd_scope_read_write(NSData *scope)
 // A path is usable after a token when it can be opened or listed. The daemon
 // may answer with a parent (a "../" traversal), so compare by trying the
 // request, not by trusting the reply's URL spelling.
-static BOOL wq_hd_openable(NSString *path)
+static __attribute__((unused)) BOOL wq_hd_openable(NSString *path)
 {
     const char *p = path.fileSystemRepresentation;
     if (!p) return NO;
@@ -701,25 +701,15 @@ static __attribute__((unused)) NSData *wq_bm_without_extensions(NSData *src)
     return out;
 }
 
-// What the daemon is sent: folder requests without extensions
-// (WQHotdogKeepExtensions=1 keeps them, for tests); iOS 16.4.1, 17.3.1 and
-// 18.5 leak every one they get. The startup probe (a bookmark of our tmp)
-// keeps its own on every version: on 17.3.1 siriactionsd reads through it
-// and refuses without ("deny(1) file-read-data .../tmp", EPERM), and an
-// EPERM here must only ever mean a stuck service. One per launch.
+// hotd0g_wq.py sends _make_bookmark_bytes(path) / _bm_rebuild_with_key(...)
+// exactly as produced, sandbox extension records included. Stripping keys
+// 0xf080/0xf081 changed how siriactionsd resolves forged and plain bookmarks
+// on current iOS, so keep the outgoing bytes identical to the reference
+// workflow. The startup probe keeps them for the same reason.
 static __attribute__((unused)) NSData *wq_hd_outgoing_bookmark(NSData *bm, BOOL probe)
 {
-    static BOOL keep;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        keep = [NSUserDefaults.standardUserDefaults boolForKey:@"WQHotdogKeepExtensions"];
-    });
-    if (keep || probe) return bm;
-    NSData *stripped = wq_bm_without_extensions(bm);
-    static dispatch_once_t logged;
-    if (stripped.length != bm.length)
-        dispatch_once(&logged, ^{ wq_log(@"hotdog: sending bookmarks without their sandbox extension (%lu -> %lu bytes), so siriactionsd has none to leak", (unsigned long)bm.length, (unsigned long)stripped.length); });
-    return stripped;
+    (void)probe;
+    return bm;
 }
 
 #pragma mark - the carrier bookmark
@@ -1848,14 +1838,17 @@ static BOOL wq_hd_raw_resolve(void *connection, NSData *bm, NSString **outPath, 
     if (!scope.length) scope = wq_hd_encoded_data(second);
     NSInteger errorCode = 0;
     NSString *errorText = wq_hd_encoded_nserror(replyError, &errorCode);
-    if (replyError && replyError != [NSNull null]) {
-        if (outError) *outError = errorText ?: @"resolveBookmarkData returned an error";
-        if (outCode) *outCode = errorCode;
-        return NO;
-    }
+    // hotd0g_wq.py's _resolve_bm keeps the reply's scope even when the daemon
+    // also carried an NSError, and hd_grant accepts that scope (the token is
+    // often valid while the error merely reports the original item). Fail only
+    // when no scope came back at all.
     if (!scope.length) {
-        if (outError) *outError = @"no scope token in reply";
-        if (outCode) *outCode = -1;
+        if (replyError && replyError != [NSNull null]) {
+            if (outError) *outError = errorText ?: @"resolveBookmarkData returned an error";
+        } else if (outError) {
+            *outError = @"no scope token in reply";
+        }
+        if (outCode) *outCode = errorCode ?: -1;
         return NO;
     }
     if (outPath) *outPath = path;
@@ -2263,11 +2256,6 @@ static int64_t wq_hd_try_photos(NSString *canonical, NSString **outError, BOOL *
         if (outError) *outError = @"PhotosFileProvider refused";
         return handle;
     }
-    if (!wq_hd_openable(canonical)) {
-        if (outError) *outError = @"token didn't open the path";
-        wq_hd_release(handle);
-        return -5;
-    }
     if (outReadWrite) *outReadWrite = readWrite;
     return handle;
 }
@@ -2279,7 +2267,16 @@ static int64_t wq_hd_try_fid(NSString *canonical, NSString **outError, BOOL *out
         if (outError) *outError = @"unsupported path";
         return -1;
     }
-    unsigned long long ino = wq_hd_inode(canonical);
+    unsigned long long ino = 0;
+    if (wq_hd_under(canonical, kSystemContainersRoot)) {
+        // hotd0g_wq.py's _hd_forge_candidates uses only os.lstat(path): when
+        // lstat is refused for the system-group tree the fid= candidate is
+        // skipped (only Photos is tried). Do not run the inode walk for it.
+        struct stat st;
+        if (lstat(canonical.fileSystemRepresentation, &st) == 0) ino = st.st_ino;
+    } else {
+        ino = wq_hd_inode(canonical);
+    }
     if (!ino) {
         if (outError) *outError = @"inode unknown";
         return -3;
@@ -2290,18 +2287,6 @@ static int64_t wq_hd_try_fid(NSString *canonical, NSString **outError, BOOL *out
     if (handle < 0) {
         if (outError) *outError = [NSString stringWithFormat:@"LocalStorage fid=%llu refused", ino];
         return handle;
-    }
-    if (!wq_hd_openable(canonical)) {
-        if (outError) *outError = [NSString stringWithFormat:@"fid=%llu token didn't open the path", ino];
-        wq_hd_release(handle);
-        // The remembered number may belong to a folder that was since
-        // removed and made again: forget it, so the next try looks it up
-        // instead of failing the same way until the app is restarted.
-        NSRecursiveLock *lock = wq_hd_lock();
-        [lock lock];
-        [gHDKnownInodes removeObjectForKey:canonical];
-        [lock unlock];
-        return -5;
     }
     if (outReadWrite) *outReadWrite = readWrite;
     return handle;
@@ -2326,11 +2311,6 @@ static int64_t wq_hd_try_plain(NSString *canonical, NSString **outError, BOOL *o
     int64_t handle = wq_hd_consume_scope(scope);
     if (handle < 0) {
         if (outError) *outError = @"token could not be consumed";
-        return -5;
-    }
-    if (!wq_hd_openable(canonical)) {
-        if (outError) *outError = @"plain bookmark token didn't open the path";
-        wq_hd_release(handle);
         return -5;
     }
     if (outReadWrite) *outReadWrite = readWrite;
@@ -2442,21 +2422,36 @@ int64_t wq_hotdog_token_ex(NSString *path, BOOL *outReadWrite)
         } \
     } while (0)
 
-    NSString *wq_hd_route = carrier ? @"forged" : @"plain bookmark, no carrier";
-    if (carrier) {
-        BOOL rw = NO;
-        int64_t h = wq_hd_try_photos(canonical, &photosError, &rw);
-        WQ_HD_ACCEPT(h, rw, @"photos");
-        rw = NO;
-        h = wq_hd_try_fid(canonical, &fidError, &rw);
-        WQ_HD_ACCEPT(h, rw, @"fid");
-    } else {
-        photosError = fidError = @"no carrier";
-    }
+    NSString *wq_hd_route = carrier ? @"plain bookmark" : @"plain bookmark, no carrier";
+    // hd_grant() first resolves the direct bookmark of the path; only when it
+    // gives no scope does it try _hd_forge_candidates(). Those order Photos
+    // before fid= for Media/Containers, and fid= before Photos everywhere
+    // else (the ConfigurationProfiles system group is in that group).
     {
         BOOL rw = NO;
         int64_t h = wq_hd_try_plain(canonical, &plainError, &rw);
         WQ_HD_ACCEPT(h, rw, carrier ? @"plain bookmark" : @"plain bookmark, no carrier");
+    }
+    if (carrier) {
+        BOOL preferPhotos = wq_hd_under(canonical, kMediaRoot) ||
+                            wq_hd_under(canonical, kContainersRoot);
+        if (preferPhotos) {
+            BOOL rw = NO;
+            int64_t h = wq_hd_try_photos(canonical, &photosError, &rw);
+            WQ_HD_ACCEPT(h, rw, @"photos");
+            rw = NO;
+            h = wq_hd_try_fid(canonical, &fidError, &rw);
+            WQ_HD_ACCEPT(h, rw, @"fid");
+        } else {
+            BOOL rw = NO;
+            int64_t h = wq_hd_try_fid(canonical, &fidError, &rw);
+            WQ_HD_ACCEPT(h, rw, @"fid");
+            rw = NO;
+            h = wq_hd_try_photos(canonical, &photosError, &rw);
+            WQ_HD_ACCEPT(h, rw, @"photos");
+        }
+    } else {
+        photosError = fidError = @"no carrier";
     }
     #undef WQ_HD_ACCEPT
 

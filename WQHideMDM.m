@@ -81,6 +81,13 @@ BOOL wq_hidemdm_restore(NSUInteger *written, NSString **errorText)
         BOOL isDir = NO;
         if (!([fm fileExistsAtPath:srcRoot isDirectory:&isDir] && isDir)) {
             failure = @"ConfigurationProfiles.zip has no ConfigurationProfiles folder";
+        } else if (!wq_grant_read_write(kWQHideMDMTargetRoot)) {
+            // hotd0g_wq.py's cfg_push: cfg_grant() must give a read-write token
+            // for ConfigurationProfiles (or Library / the system-group root)
+            // before anything is written; a read-only token stops here instead
+            // of failing later with EPERM on the first file.
+            failure = @"hotd0g did not grant read-write access to ConfigurationProfiles";
+            wq_log(@"hidemdm: %@", failure);
         } else {
             NSArray<NSString *> *entries = [fm subpathsAtPath:srcRoot] ?: @[];
             entries = [entries sortedArrayUsingSelector:@selector(compare:)];

@@ -583,6 +583,7 @@ BOOL wq_reset_access_cache(NSString **errorText)
 
 static NSMutableDictionary<NSString *, NSNumber *> *gGrants;
 static NSMutableArray<NSString *> *gGrantOrder;   // oldest first
+static NSMutableSet<NSString *> *gGrantRW;         // keys whose cached token is read-write
 // The kernel limits how many sandbox extensions a process may hold. Keep a
 // bounded working set and release the oldest; released paths are simply
 // granted again when they are next used.
@@ -623,6 +624,7 @@ static void wq_grants_init(void)
     dispatch_once(&once, ^{
         gGrants = [NSMutableDictionary new];
         gGrantOrder = [NSMutableArray new];
+        gGrantRW = [NSMutableSet new];
         gGrantLock = [NSRecursiveLock new];
         gGrantAcquireLock = [NSRecursiveLock new];
     });
@@ -669,6 +671,7 @@ static void wq_grants_clear(void)
     for (NSNumber *handle in gGrants.allValues) wq_release_handle(handle.longLongValue);
     [gGrants removeAllObjects];
     [gGrantOrder removeAllObjects];
+    [gGrantRW removeAllObjects];
     gGrantGeneration++;
     [gGrantLock unlock];
 }
@@ -803,6 +806,7 @@ static void wq_grants_make_room(void)
         NSString *oldest = gGrantOrder.firstObject;
         wq_release_handle(gGrants[oldest].longLongValue);
         [gGrants removeObjectForKey:oldest];
+        [gGrantRW removeObject:oldest];
         [gGrantOrder removeObjectAtIndex:0];
     }
 }
@@ -833,6 +837,7 @@ static BOOL wq_grant_store(NSString *key, int64_t handle, uint64_t generation)
     if (current && !duplicate) {
         wq_grants_make_room();
         gGrants[key] = @(handle);
+        [gGrantRW removeObject:key];
         [gGrantOrder addObject:key];
     }
     [gGrantLock unlock];
@@ -876,6 +881,67 @@ static int64_t wq_grant_acquire(NSString *key)
         }
     }
     return readFallback;
+}
+
+// hotd0g_wq.py's cfg_grant/cfg_push: ask for a read-write token before
+// touching a protected folder. A read-only token is accepted by wq_grant for
+// reading, but writing through it still fails with EPERM; cfg_grant walks the
+// same candidate paths until one yields a read-write token and cfg_push stops
+// if none does. This keeps a caller from caching an unusable read-only grant
+// for a folder it is about to write.
+static int64_t wq_hotdog_grant_handle_read_write(NSString *candidate)
+{
+    BOOL readWrite = NO;
+    int64_t handle = wq_hotdog_token_ex(candidate, &readWrite);
+    if (handle >= 0 && !readWrite) {
+        wq_release_handle(handle);
+        return -1;
+    }
+    return handle;
+}
+
+BOOL wq_grant_read_write(NSString *path)
+{
+    wq_grants_init();
+    NSString *key = wq_norm(path);
+    [gGrantAcquireLock lock];
+    [gGrantLock lock];
+    BOOL already = gGrants[key] != nil && [gGrantRW containsObject:key];
+    [gGrantLock unlock];
+    if (already) {
+        [gGrantAcquireLock unlock];
+        return YES;
+    }
+    NSArray<NSString *> *candidates = wq_grant_candidate_paths(key);
+    int64_t handle = -1;
+    NSString *chosen = nil;
+    for (NSString *candidate in candidates) {
+        if (!wq_hotdog_supports(candidate)) continue;
+        handle = wq_hotdog_grant_handle_read_write(candidate);
+        if (handle >= 0) { chosen = candidate; break; }
+    }
+    BOOL ok = NO;
+    if (handle >= 0) {
+        [gGrantLock lock];
+        NSNumber *old = gGrants[key];
+        if (old) {
+            // The read-write token covers everything the old one did.
+            wq_release_handle(old.longLongValue);
+            [gGrantOrder removeObject:key];
+        } else {
+            wq_grants_make_room();
+        }
+        gGrants[key] = @(handle);
+        [gGrantOrder addObject:key];
+        [gGrantRW addObject:key];
+        [gGrantLock unlock];
+        ok = YES;
+        wq_log(@"grant: read-write token for %@ (from %@)", key, chosen);
+    } else {
+        wq_log(@"grant: no read-write token for %@", key);
+    }
+    [gGrantAcquireLock unlock];
+    return ok;
 }
 static BOOL wq_grant_unchecked(NSString *path)
 {
